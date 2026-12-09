@@ -37,8 +37,8 @@ var boss_action_text: Label
 var situation_text: Label
 var status_text: Label
 var concept_text: Label
+var feedback_mark: Label
 var skip_feedback_button: Button
-var encounter_scroll: ScrollContainer
 var interventions_grid: GridContainer
 var intervention_buttons: Array[Button] = []
 var feedback_skip_requested := false
@@ -47,7 +47,7 @@ var feedback_skip_requested := false
 func _ready() -> void:
 	player_hp = player_max_hp
 	enemy_hp = enemy_max_hp
-	get_window().min_size = Vector2i(960, 600)
+	get_window().min_size = Vector2i(960, 700)
 	_build_interface()
 	get_viewport().size_changed.connect(_update_intervention_columns)
 	_update_intervention_columns()
@@ -72,94 +72,170 @@ func _build_interface() -> void:
 
 	var margins := MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margins.add_theme_constant_override("margin_left", 20)
-	margins.add_theme_constant_override("margin_top", 16)
-	margins.add_theme_constant_override("margin_right", 20)
-	margins.add_theme_constant_override("margin_bottom", 16)
+	margins.add_theme_constant_override("margin_left", 18)
+	margins.add_theme_constant_override("margin_top", 14)
+	margins.add_theme_constant_override("margin_right", 18)
+	margins.add_theme_constant_override("margin_bottom", 14)
 	add_child(margins)
 
 	var layout := VBoxContainer.new()
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_theme_constant_override("separation", 10)
+	layout.add_theme_constant_override("separation", 12)
 	margins.add_child(layout)
 
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 12)
+	layout.add_child(status_row)
+
 	var boss_panel := PanelContainer.new()
+	boss_panel.custom_minimum_size = Vector2(0, 122)
+	boss_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boss_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
-	layout.add_child(boss_panel)
-	var boss_content := VBoxContainer.new()
-	boss_content.add_theme_constant_override("separation", 5)
+	status_row.add_child(boss_panel)
+	var boss_content := HBoxContainer.new()
+	boss_content.add_theme_constant_override("separation", 14)
 	boss_panel.add_child(boss_content)
 
-	enemy_name_text = _make_label(enemy_name, 22, true)
+	boss_content.add_child(_make_icon_badge("!", Color("#D7A84B"), 64))
+	var boss_details := VBoxContainer.new()
+	boss_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_details.add_theme_constant_override("separation", 4)
+	boss_content.add_child(boss_details)
+
+	enemy_name_text = _make_label(enemy_name, 24)
 	enemy_name_text.add_theme_color_override("font_color", Color("#D7A84B"))
-	boss_content.add_child(enemy_name_text)
+	boss_details.add_child(enemy_name_text)
 
-	encounter_title_text = _make_label("", 14, true)
+	encounter_title_text = _make_label("", 13)
 	encounter_title_text.add_theme_color_override("font_color", Color("#A7B6B8"))
-	boss_content.add_child(encounter_title_text)
+	boss_details.add_child(encounter_title_text)
 
-	enemy_hp_text = _make_label("INTEGRIDADE HOSTIL", 14, true)
-	boss_content.add_child(enemy_hp_text)
+	var enemy_health_row := HBoxContainer.new()
+	enemy_health_row.add_theme_constant_override("separation", 10)
+	boss_details.add_child(enemy_health_row)
 	enemy_hp_bar = _make_progress_bar(Color("#D65B45"))
-	boss_content.add_child(enemy_hp_bar)
+	enemy_hp_bar.custom_minimum_size.y = 20
+	enemy_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	enemy_health_row.add_child(enemy_hp_bar)
+	enemy_hp_text = _make_label("", 13)
+	enemy_hp_text.custom_minimum_size.x = 78
+	enemy_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	enemy_health_row.add_child(enemy_hp_text)
+
+	var player_panel := PanelContainer.new()
+	player_panel.custom_minimum_size = Vector2(285, 0)
+	player_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
+	status_row.add_child(player_panel)
+	var player_content := HBoxContainer.new()
+	player_content.add_theme_constant_override("separation", 10)
+	player_panel.add_child(player_content)
+	player_content.add_child(_make_icon_badge("OP", Color("#83B692"), 56))
+	var player_details := VBoxContainer.new()
+	player_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_details.add_theme_constant_override("separation", 5)
+	player_content.add_child(player_details)
+
+	var player_label := _make_label(player_name, 17)
+	player_details.add_child(player_label)
+	var player_health_row := HBoxContainer.new()
+	player_health_row.add_theme_constant_override("separation", 8)
+	player_details.add_child(player_health_row)
+	player_hp_bar = _make_progress_bar(Color("#83B692"))
+	player_hp_bar.custom_minimum_size.y = 18
+	player_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_health_row.add_child(player_hp_bar)
+	player_hp_text = _make_label("", 13)
+	player_hp_text.custom_minimum_size.x = 68
+	player_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	player_health_row.add_child(player_hp_text)
+
+	var battle_row := HBoxContainer.new()
+	battle_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	battle_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	battle_row.add_theme_constant_override("separation", 12)
+	layout.add_child(battle_row)
+
+	var situation_panel := PanelContainer.new()
+	situation_panel.custom_minimum_size.x = 300
+	situation_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	situation_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	situation_panel.size_flags_stretch_ratio = 1.0
+	situation_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
+	battle_row.add_child(situation_panel)
+	var situation_content := VBoxContainer.new()
+	situation_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	situation_content.add_theme_constant_override("separation", 10)
+	situation_panel.add_child(situation_content)
+
+	situation_content.add_child(_make_section_heading("i", "REGISTRO", Color("#83B692")))
+	intro_text = _make_label("", 15)
+	intro_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	situation_content.add_child(intro_text)
+
+	var threat_panel := PanelContainer.new()
+	threat_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#18232C")))
+	situation_content.add_child(threat_panel)
+	var threat_content := HBoxContainer.new()
+	threat_content.add_theme_constant_override("separation", 8)
+	threat_panel.add_child(threat_content)
+	threat_content.add_child(_make_icon_badge("!", Color("#D65B45"), 38))
+	var threat_details := VBoxContainer.new()
+	threat_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	threat_details.add_theme_constant_override("separation", 3)
+	threat_content.add_child(threat_details)
+	var threat_heading := _make_label("SINAL HOSTIL", 11)
+	threat_heading.add_theme_color_override("font_color", Color("#D65B45"))
+	threat_details.add_child(threat_heading)
+	boss_action_text = _make_label("", 14)
+	boss_action_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boss_action_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_action_text.add_theme_color_override("font_color", Color("#D9D8CC"))
+	threat_details.add_child(boss_action_text)
+
+	var target_panel := PanelContainer.new()
+	target_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	target_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#1C2A31")))
+	situation_content.add_child(target_panel)
+	var target_content := VBoxContainer.new()
+	target_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	target_content.add_theme_constant_override("separation", 6)
+	target_panel.add_child(target_content)
+	target_content.add_child(_make_section_heading(">", "OBJETIVO", Color("#D7A84B")))
+	situation_text = _make_label("", 19, true)
+	situation_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	situation_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	situation_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	target_content.add_child(situation_text)
 
 	var encounter_panel := PanelContainer.new()
 	encounter_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	encounter_panel.size_flags_stretch_ratio = 1.3
 	encounter_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
-	layout.add_child(encounter_panel)
-
-	encounter_scroll = ScrollContainer.new()
-	encounter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encounter_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	encounter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	encounter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	encounter_panel.add_child(encounter_scroll)
+	battle_row.add_child(encounter_panel)
 
 	var encounter_content := VBoxContainer.new()
 	encounter_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encounter_content.add_theme_constant_override("separation", 8)
-	encounter_scroll.add_child(encounter_content)
+	encounter_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	encounter_content.add_theme_constant_override("separation", 10)
+	encounter_panel.add_child(encounter_content)
 
-	var intro_heading := _make_label("RELATORIO DE CAMPO", 14, true)
-	intro_heading.add_theme_color_override("font_color", Color("#83B692"))
-	encounter_content.add_child(intro_heading)
-	intro_text = _make_label("", 16)
-	intro_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encounter_content.add_child(intro_text)
-
-	boss_action_text = _make_label("", 16)
-	boss_action_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	boss_action_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boss_action_text.add_theme_color_override("font_color", Color("#D65B45"))
-	encounter_content.add_child(boss_action_text)
-
-	var situation_heading := _make_label("SITUACAO OPERACIONAL", 16, true)
-	situation_heading.add_theme_color_override("font_color", Color("#D9D8CC"))
-	encounter_content.add_child(situation_heading)
-	situation_text = _make_label("", 20, true)
-	situation_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	situation_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encounter_content.add_child(situation_text)
-
-	var intervention_heading := _make_label("INTERVENCOES DISPONIVEIS", 15, true)
-	intervention_heading.add_theme_color_override("font_color", Color("#83B692"))
-	encounter_content.add_child(intervention_heading)
+	encounter_content.add_child(_make_section_heading(">>", "INTERVENÇÕES", Color("#83B692")))
 
 	interventions_grid = GridContainer.new()
 	interventions_grid.add_theme_constant_override("h_separation", 10)
-	interventions_grid.add_theme_constant_override("v_separation", 8)
+	interventions_grid.add_theme_constant_override("v_separation", 10)
 	interventions_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_content.add_child(interventions_grid)
 
 	for intervention_index in range(4):
 		var intervention_button := Button.new()
-		intervention_button.custom_minimum_size = Vector2(0, 58)
+		intervention_button.custom_minimum_size = Vector2(0, 76)
 		intervention_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		intervention_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		intervention_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		intervention_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		intervention_button.add_theme_font_size_override("font_size", 15)
 		intervention_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
 		intervention_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
@@ -168,47 +244,49 @@ func _build_interface() -> void:
 		intervention_buttons.append(intervention_button)
 		interventions_grid.add_child(intervention_button)
 
-	status_text = _make_label("", 16, true)
+	var feedback_panel := PanelContainer.new()
+	feedback_panel.custom_minimum_size.y = 112
+	feedback_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedback_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#18232C")))
+	layout.add_child(feedback_panel)
+	var feedback_content := HBoxContainer.new()
+	feedback_content.add_theme_constant_override("separation", 12)
+	feedback_panel.add_child(feedback_content)
+	feedback_mark = _make_label("...", 22, true)
+	feedback_mark.custom_minimum_size = Vector2(56, 56)
+	feedback_mark.add_theme_color_override("font_color", Color("#A7B6B8"))
+	feedback_content.add_child(feedback_mark)
+
+	var feedback_details := VBoxContainer.new()
+	feedback_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedback_details.add_theme_constant_override("separation", 4)
+	feedback_content.add_child(feedback_details)
+	status_text = _make_label("Escolha uma intervenção.", 15)
 	status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encounter_content.add_child(status_text)
+	feedback_details.add_child(status_text)
 
 	concept_text = _make_label("", 13)
-	concept_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	concept_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	concept_text.add_theme_color_override("font_color", Color("#A7B6B8"))
-	encounter_content.add_child(concept_text)
+	feedback_details.add_child(concept_text)
 
 	skip_feedback_button = Button.new()
-	skip_feedback_button.text = "PULAR ESPERA"
-	skip_feedback_button.custom_minimum_size = Vector2(180, 40)
-	skip_feedback_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	skip_feedback_button.text = "..."
+	skip_feedback_button.tooltip_text = "Pular espera do resultado"
+	skip_feedback_button.custom_minimum_size = Vector2(56, 56)
+	skip_feedback_button.add_theme_font_size_override("font_size", 20)
 	skip_feedback_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
 	skip_feedback_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
-	skip_feedback_button.visible = false
+	skip_feedback_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#243442")))
+	skip_feedback_button.disabled = true
 	skip_feedback_button.pressed.connect(_skip_feedback)
-	encounter_content.add_child(skip_feedback_button)
-
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 16)
-	layout.add_child(footer)
-
-	var player_label := _make_label(player_name, 18)
-	footer.add_child(player_label)
-
-	player_hp_text = _make_label("", 16)
-	player_hp_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	player_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	footer.add_child(player_hp_text)
-
-	player_hp_bar = _make_progress_bar(Color("#83B692"))
-	player_hp_bar.custom_minimum_size = Vector2(160, 18)
-	footer.add_child(player_hp_bar)
+	feedback_content.add_child(skip_feedback_button)
 
 
 func _update_intervention_columns() -> void:
 	if is_instance_valid(interventions_grid):
-		interventions_grid.columns = 1 if get_viewport_rect().size.x < 900 else 2
+		interventions_grid.columns = 1 if get_viewport_rect().size.x < 760 else 2
 
 
 func _load_encounters() -> bool:
@@ -332,14 +410,20 @@ func _show_next_encounter() -> void:
 		encounters.size()
 	]
 	intro_text.text = str(current_encounter["intro"])
-	boss_action_text.text = "TRANSMISSAO // " + str(current_encounter["boss_action"])
+	boss_action_text.text = str(current_encounter["boss_action"])
 	situation_text.text = str(current_encounter["situation"])
-	status_text.text = ""
+	status_text.text = "Aguardando intervenção."
 	concept_text.text = ""
-	encounter_scroll.scroll_vertical = 0
+	feedback_mark.text = "..."
+	feedback_mark.add_theme_color_override("font_color", Color("#A7B6B8"))
+	skip_feedback_button.text = "..."
+	skip_feedback_button.disabled = true
 
 	for intervention_index in range(intervention_buttons.size()):
-		intervention_buttons[intervention_index].text = str(current_encounter["choices"][intervention_index])
+		intervention_buttons[intervention_index].text = "[%02d]  %s" % [
+			intervention_index + 1,
+			str(current_encounter["choices"][intervention_index])
+		]
 	_update_health_bars()
 
 
@@ -356,21 +440,24 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	enemy_hp = maxi(0, enemy_hp - damage)
 	_update_health_bars()
 
-	var result_heading := "INTERVENCAO BEM-SUCEDIDA" if correct else "INTERVENCAO FALHOU"
+	var result_heading := "ACERTO" if correct else "FALHA"
 	var outcome_text := str(current_encounter["outcome"]["correct"]) if correct else str(current_encounter["outcome"]["incorrect"])
-	status_text.text = "%s - causou %d de dano.\n%s\n%s" % [
+	status_text.text = "%s  |  %d de dano\n%s\n%s" % [
 		result_heading,
 		damage,
 		outcome_text,
 		str(current_encounter["explanation"])
 	]
 	concept_text.text = "CONCEITO DO SISTEMA // " + str(current_encounter["concept"])
+	feedback_mark.text = "OK" if correct else "!!"
+	feedback_mark.add_theme_color_override("font_color", Color("#83B692") if correct else Color("#D65B45"))
 
 	await _wait_for_feedback()
 	if enemy_hp <= 0:
 		if encounter_cursor >= encounters.size():
 			_set_battle_state(BattleState.BATTLE_WON)
 			status_text.text += "\n\nVitoria! %s foi derrotado." % enemy_name
+			feedback_mark.text = "OK"
 			return
 		status_text.text += "\n\n%s foi neutralizado neste encontro." % enemy_name
 		_show_next_encounter()
@@ -379,6 +466,8 @@ func _on_intervention_selected(intervention_index: int) -> void:
 
 	_set_battle_state(BattleState.ENEMY_TURN)
 	status_text.text += "\n\n%s contra-ataca e causa %d de dano." % [enemy_name, enemy_attack_damage]
+	feedback_mark.text = "!!"
+	feedback_mark.add_theme_color_override("font_color", Color("#D65B45"))
 	await get_tree().create_timer(0.45).timeout
 	player_hp = maxi(0, player_hp - enemy_attack_damage)
 	_update_health_bars()
@@ -390,11 +479,13 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	if player_hp <= 0:
 		_set_battle_state(BattleState.BATTLE_LOST)
 		status_text.text += "\nDerrota. %s venceu a batalha." % enemy_name
+		feedback_mark.text = "!!"
 		await _wait_for_feedback()
 		return
 	if encounter_cursor >= encounters.size():
 		_set_battle_state(BattleState.BATTLE_WON)
 		status_text.text += "\n\nVitoria! Os 25 encontros foram concluidos."
+		feedback_mark.text = "OK"
 		await _wait_for_feedback()
 		return
 
@@ -405,13 +496,10 @@ func _on_intervention_selected(intervention_index: int) -> void:
 
 func _wait_for_feedback() -> void:
 	feedback_skip_requested = false
-	skip_feedback_button.visible = true
 	skip_feedback_button.disabled = false
+	skip_feedback_button.text = ">>"
 
 	await get_tree().process_frame
-	var vertical_scrollbar := encounter_scroll.get_v_scroll_bar()
-	if vertical_scrollbar.visible:
-		encounter_scroll.scroll_vertical = int(vertical_scrollbar.max_value)
 
 	var timer := Timer.new()
 	timer.one_shot = true
@@ -421,8 +509,8 @@ func _wait_for_feedback() -> void:
 	while timer.time_left > 0.0 and not feedback_skip_requested:
 		await get_tree().process_frame
 	timer.queue_free()
-
-	skip_feedback_button.visible = false
+	skip_feedback_button.disabled = true
+	skip_feedback_button.text = "..."
 
 
 func _skip_feedback() -> void:
@@ -441,11 +529,39 @@ func _update_health_bars() -> void:
 	if is_instance_valid(enemy_hp_bar):
 		enemy_hp_bar.max_value = enemy_max_hp
 		enemy_hp_bar.value = enemy_hp
-		enemy_hp_text.text = "INTEGRIDADE DO SUBSISTEMA: %d / %d" % [enemy_hp, enemy_max_hp]
+		enemy_hp_text.text = "%d / %d" % [enemy_hp, enemy_max_hp]
 	if is_instance_valid(player_hp_bar):
 		player_hp_bar.max_value = player_max_hp
 		player_hp_bar.value = player_hp
-		player_hp_text.text = "HP: %d / %d" % [player_hp, player_max_hp]
+		player_hp_text.text = "%d / %d" % [player_hp, player_max_hp]
+
+
+func _make_section_heading(icon: String, text: String, tint: Color) -> HBoxContainer:
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 8)
+	heading.add_child(_make_icon_badge(icon, tint, 32))
+	var title := _make_label(text, 14)
+	title.add_theme_color_override("font_color", tint)
+	heading.add_child(title)
+	return heading
+
+
+func _make_icon_badge(icon: String, tint: Color, size: int) -> PanelContainer:
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(size, size)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := _make_panel_style(Color("#101820"))
+	style.border_color = tint
+	style.set_border_width_all(2)
+	style.set_content_margin_all(0)
+	badge.add_theme_stylebox_override("panel", style)
+
+	var center := CenterContainer.new()
+	badge.add_child(center)
+	var mark := _make_label(icon, 19, true)
+	mark.add_theme_color_override("font_color", tint)
+	center.add_child(mark)
+	return badge
 
 
 func _make_label(text: String, font_size: int, centered := false) -> Label:
