@@ -35,12 +35,12 @@ var intro_text: Label
 var boss_action_text: Label
 var situation_text: Label
 var status_text: Label
+var concept_text: Label
 var interventions_grid: GridContainer
 var intervention_buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	randomize()
 	player_hp = player_max_hp
 	enemy_hp = enemy_max_hp
 	_build_interface()
@@ -60,7 +60,7 @@ func _ready() -> void:
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
-	background.color = Color("#111918")
+	background.color = Color("#101820")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
@@ -77,47 +77,36 @@ func _build_interface() -> void:
 	layout.add_theme_constant_override("separation", 10)
 	margins.add_child(layout)
 
-	var enemy_heading := _make_label("SUBSISTEMA HOSTIL", 16, true)
-	enemy_heading.add_theme_color_override("font_color", Color("#e8b866"))
-	layout.add_child(enemy_heading)
-
-	var enemy_portrait := PanelContainer.new()
-	enemy_portrait.custom_minimum_size = Vector2(0, 100)
-	enemy_portrait.add_theme_stylebox_override("panel", _make_panel_style(Color("#24302c")))
-	layout.add_child(enemy_portrait)
-
-	var portrait_center := CenterContainer.new()
-	enemy_portrait.add_child(portrait_center)
-	var portrait_mark := _make_label("?", 42, true)
-	portrait_mark.add_theme_color_override("font_color", Color("#e8b866"))
-	portrait_center.add_child(portrait_mark)
+	var boss_panel := PanelContainer.new()
+	boss_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
+	layout.add_child(boss_panel)
+	var boss_content := VBoxContainer.new()
+	boss_content.add_theme_constant_override("separation", 5)
+	boss_panel.add_child(boss_content)
 
 	enemy_name_text = _make_label(enemy_name, 22, true)
-	layout.add_child(enemy_name_text)
+	enemy_name_text.add_theme_color_override("font_color", Color("#D7A84B"))
+	boss_content.add_child(enemy_name_text)
 
 	encounter_title_text = _make_label("", 14, true)
-	encounter_title_text.add_theme_color_override("font_color", Color("#9876A8"))
-	layout.add_child(encounter_title_text)
+	encounter_title_text.add_theme_color_override("font_color", Color("#A7B6B8"))
+	boss_content.add_child(encounter_title_text)
 
-	enemy_hp_text = _make_label("HP", 16)
-	layout.add_child(enemy_hp_text)
-	enemy_hp_bar = _make_progress_bar(Color("#d45e4c"))
-	layout.add_child(enemy_hp_bar)
-
-	var divider := HSeparator.new()
-	divider.add_theme_color_override("separator", Color("#394642"))
-	layout.add_child(divider)
+	enemy_hp_text = _make_label("INTEGRIDADE HOSTIL", 14, true)
+	boss_content.add_child(enemy_hp_text)
+	enemy_hp_bar = _make_progress_bar(Color("#D65B45"))
+	boss_content.add_child(enemy_hp_bar)
 
 	var encounter_panel := PanelContainer.new()
 	encounter_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	encounter_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#1b2623")))
+	encounter_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
 	layout.add_child(encounter_panel)
 
 	var encounter_content := VBoxContainer.new()
 	encounter_content.add_theme_constant_override("separation", 8)
 	encounter_panel.add_child(encounter_content)
 
-	var intro_heading := _make_label("CONTEXTO DA OCORRENCIA", 14, true)
+	var intro_heading := _make_label("RELATORIO DE CAMPO", 14, true)
 	intro_heading.add_theme_color_override("font_color", Color("#83B692"))
 	encounter_content.add_child(intro_heading)
 	intro_text = _make_label("", 16)
@@ -125,15 +114,13 @@ func _build_interface() -> void:
 	intro_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_content.add_child(intro_text)
 
-	var boss_heading := _make_label("TRANSMISSAO / ACAO DO SUBSISTEMA", 14, true)
-	boss_heading.add_theme_color_override("font_color", Color("#D7A84B"))
-	encounter_content.add_child(boss_heading)
 	boss_action_text = _make_label("", 16)
 	boss_action_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	boss_action_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_action_text.add_theme_color_override("font_color", Color("#D65B45"))
 	encounter_content.add_child(boss_action_text)
 
-	var situation_heading := _make_label("SITUACAO OPERACIONAL", 14, true)
+	var situation_heading := _make_label("SITUACAO OPERACIONAL", 16, true)
 	situation_heading.add_theme_color_override("font_color", Color("#D9D8CC"))
 	encounter_content.add_child(situation_heading)
 	situation_text = _make_label("", 20, true)
@@ -141,8 +128,8 @@ func _build_interface() -> void:
 	situation_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_content.add_child(situation_text)
 
-	var intervention_heading := _make_label("INTERVENCOES DISPONIVEIS", 14, true)
-	intervention_heading.add_theme_color_override("font_color", Color("#e8b866"))
+	var intervention_heading := _make_label("INTERVENCOES DISPONIVEIS", 15, true)
+	intervention_heading.add_theme_color_override("font_color", Color("#83B692"))
 	encounter_content.add_child(intervention_heading)
 
 	interventions_grid = GridContainer.new()
@@ -155,11 +142,12 @@ func _build_interface() -> void:
 		var intervention_button := Button.new()
 		intervention_button.custom_minimum_size = Vector2(0, 58)
 		intervention_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		intervention_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		intervention_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intervention_button.add_theme_font_size_override("font_size", 15)
-		intervention_button.add_theme_stylebox_override("normal", _make_button_style(Color("#34433d")))
-		intervention_button.add_theme_stylebox_override("hover", _make_button_style(Color("#46584f")))
-		intervention_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#27332f")))
+		intervention_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
+		intervention_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
+		intervention_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#243442")))
 		intervention_button.pressed.connect(_on_intervention_selected.bind(intervention_index))
 		intervention_buttons.append(intervention_button)
 		interventions_grid.add_child(intervention_button)
@@ -169,6 +157,12 @@ func _build_interface() -> void:
 	status_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(status_text)
 
+	concept_text = _make_label("", 13)
+	concept_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	concept_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	concept_text.add_theme_color_override("font_color", Color("#A7B6B8"))
+	layout.add_child(concept_text)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 16)
 	layout.add_child(footer)
@@ -176,12 +170,12 @@ func _build_interface() -> void:
 	var player_label := _make_label(player_name, 18)
 	footer.add_child(player_label)
 
-	player_hp_text = _make_label("HP", 16)
+	player_hp_text = _make_label("", 16)
 	player_hp_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	player_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer.add_child(player_hp_text)
 
-	player_hp_bar = _make_progress_bar(Color("#64b985"))
+	player_hp_bar = _make_progress_bar(Color("#83B692"))
 	player_hp_bar.custom_minimum_size = Vector2(160, 18)
 	footer.add_child(player_hp_bar)
 
@@ -293,14 +287,20 @@ func _show_next_encounter() -> void:
 	encounter_cursor += 1
 
 	var next_enemy_name := str(current_encounter["boss"])
-	if next_enemy_name != enemy_name:
+	if next_enemy_name != enemy_name or enemy_hp <= 0:
 		enemy_name = next_enemy_name
 		enemy_hp = enemy_max_hp
 	enemy_name_text.text = enemy_name
-	encounter_title_text.text = str(current_encounter["title"])
+	encounter_title_text.text = "%s  |  ENCONTRO %02d / %02d" % [
+		str(current_encounter["title"]),
+		int(current_encounter["id"]),
+		encounters.size()
+	]
 	intro_text.text = str(current_encounter["intro"])
-	boss_action_text.text = str(current_encounter["boss_action"])
+	boss_action_text.text = "TRANSMISSAO // " + str(current_encounter["boss_action"])
 	situation_text.text = str(current_encounter["situation"])
+	status_text.text = ""
+	concept_text.text = ""
 
 	for intervention_index in range(intervention_buttons.size()):
 		intervention_buttons[intervention_index].text = str(current_encounter["choices"][intervention_index])
@@ -309,6 +309,9 @@ func _show_next_encounter() -> void:
 
 func _on_intervention_selected(intervention_index: int) -> void:
 	if battle_state != BattleState.WAITING_FOR_INTERVENTION:
+		return
+	if intervention_index < 0 or intervention_index >= intervention_buttons.size():
+		push_error("Selected intervention index is outside the validated choice range.")
 		return
 
 	_set_battle_state(BattleState.RESOLVING_PLAYER_ATTACK)
@@ -319,13 +322,13 @@ func _on_intervention_selected(intervention_index: int) -> void:
 
 	var result_heading := "INTERVENCAO BEM-SUCEDIDA" if correct else "INTERVENCAO FALHOU"
 	var outcome_text := str(current_encounter["outcome"]["correct"]) if correct else str(current_encounter["outcome"]["incorrect"])
-	status_text.text = "%s - causou %d de dano.\n%s\n%s\nCONCEITO: %s" % [
+	status_text.text = "%s - causou %d de dano.\n%s\n%s" % [
 		result_heading,
 		damage,
 		outcome_text,
-		str(current_encounter["explanation"]),
-		str(current_encounter["concept"])
+		str(current_encounter["explanation"])
 	]
+	concept_text.text = "CONCEITO DO SISTEMA // " + str(current_encounter["concept"])
 
 	await get_tree().create_timer(0.45).timeout
 	if enemy_hp <= 0:
@@ -333,10 +336,9 @@ func _on_intervention_selected(intervention_index: int) -> void:
 			_set_battle_state(BattleState.BATTLE_WON)
 			status_text.text += "\n\nVitoria! %s foi derrotado." % enemy_name
 			return
-		status_text.text += "\n\n%s perdeu o controle deste setor." % enemy_name
+		status_text.text += "\n\n%s foi neutralizado neste encontro." % enemy_name
 		_show_next_encounter()
 		_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
-		status_text.text += "\nSelecione uma intervencao."
 		return
 
 	_set_battle_state(BattleState.ENEMY_TURN)
@@ -350,12 +352,11 @@ func _on_intervention_selected(intervention_index: int) -> void:
 		return
 	if encounter_cursor >= encounters.size():
 		_set_battle_state(BattleState.BATTLE_WON)
-		status_text.text = "Vitoria! %s foi neutralizado.\nO subsistema FCTarc13 foi recuperado." % enemy_name
+		status_text.text += "\n\nVitoria! Os 25 encontros foram concluidos."
 		return
 
 	_show_next_encounter()
 	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
-	status_text.text += "\nSelecione uma intervencao."
 
 
 func _set_battle_state(next_state: BattleState) -> void:
@@ -369,7 +370,7 @@ func _update_health_bars() -> void:
 	if is_instance_valid(enemy_hp_bar):
 		enemy_hp_bar.max_value = enemy_max_hp
 		enemy_hp_bar.value = enemy_hp
-		enemy_hp_text.text = "HP: %d / %d" % [enemy_hp, enemy_max_hp]
+		enemy_hp_text.text = "INTEGRIDADE DO SUBSISTEMA: %d / %d" % [enemy_hp, enemy_max_hp]
 	if is_instance_valid(player_hp_bar):
 		player_hp_bar.max_value = player_max_hp
 		player_hp_bar.value = player_hp
@@ -380,7 +381,7 @@ func _make_label(text: String, font_size: int, centered := false) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color("#edf1e8"))
+	label.add_theme_color_override("font_color", Color("#D9D8CC"))
 	if centered:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return label
@@ -390,7 +391,7 @@ func _make_progress_bar(fill_color: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 18)
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background", _make_panel_style(Color("#29332f")))
+	bar.add_theme_stylebox_override("background", _make_panel_style(Color("#496273")))
 	bar.add_theme_stylebox_override("fill", _make_panel_style(fill_color))
 	return bar
 
@@ -398,7 +399,7 @@ func _make_progress_bar(fill_color: Color) -> ProgressBar:
 func _make_panel_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(5)
+	style.set_corner_radius_all(3)
 	style.set_content_margin_all(12)
 	return style
 
