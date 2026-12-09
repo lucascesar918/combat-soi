@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Quiz RPG"
+config/name="FCTarc13 Narrative Combat"
 run/main_scene="res://scenes/battle.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"

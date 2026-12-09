@@ -1,14 +1,15 @@
 extends Control
 
 enum BattleState {
-	WAITING_FOR_ANSWER,
+	WAITING_FOR_INTERVENTION,
 	RESOLVING_PLAYER_ATTACK,
 	ENEMY_TURN,
 	BATTLE_WON,
 	BATTLE_LOST
 }
 
-const QUESTIONS_PATH := "res://data/questions.json"
+const ENCOUNTERS_PATH := "res://data/questions.json"
+const KNOWN_BOSSES := ["IRONCLAD", "OVERSEER", "THE FRAGMENTER", "ARCHIVIST"]
 
 @export var player_name := "Aventureiro"
 @export var player_max_hp := 100
@@ -19,20 +20,23 @@ const QUESTIONS_PATH := "res://data/questions.json"
 
 var player_hp: int
 var enemy_hp: int
-var battle_state := BattleState.WAITING_FOR_ANSWER
-var questions: Array = []
-var question_order: Array[int] = []
-var question_cursor := 0
-var current_question: Dictionary = {}
+var battle_state := BattleState.WAITING_FOR_INTERVENTION
+var encounters: Array = []
+var encounter_cursor := 0
+var current_encounter: Dictionary = {}
 
 var enemy_hp_bar: ProgressBar
 var enemy_hp_text: Label
 var player_hp_bar: ProgressBar
 var player_hp_text: Label
-var question_text: Label
+var enemy_name_text: Label
+var encounter_title_text: Label
+var intro_text: Label
+var boss_action_text: Label
+var situation_text: Label
 var status_text: Label
-var answers_grid: GridContainer
-var answer_buttons: Array[Button] = []
+var interventions_grid: GridContainer
+var intervention_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -40,18 +44,18 @@ func _ready() -> void:
 	player_hp = player_max_hp
 	enemy_hp = enemy_max_hp
 	_build_interface()
-	get_viewport().size_changed.connect(_update_answer_columns)
-	_update_answer_columns()
+	get_viewport().size_changed.connect(_update_intervention_columns)
+	_update_intervention_columns()
 	_update_health_bars()
 
-	if not _load_questions():
-		battle_state = BattleState.RESOLVING_PLAYER_ATTACK
-		status_text.text = "Falha ao carregar perguntas. Consulte o erro no debugger."
+	if not _load_encounters():
+		_set_battle_state(BattleState.RESOLVING_PLAYER_ATTACK)
+		status_text.text = "Falha ao carregar encontros. Consulte o erro no debugger."
 		return
 
-	_show_next_question()
-	_set_battle_state(BattleState.WAITING_FOR_ANSWER)
-	status_text.text = "Escolha uma resposta."
+	_show_next_encounter()
+	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
+	status_text.text = "Selecione uma intervenção."
 
 
 func _build_interface() -> void:
@@ -73,7 +77,7 @@ func _build_interface() -> void:
 	layout.add_theme_constant_override("separation", 10)
 	margins.add_child(layout)
 
-	var enemy_heading := _make_label("INIMIGO", 16, true)
+	var enemy_heading := _make_label("SUBSISTEMA HOSTIL", 16, true)
 	enemy_heading.add_theme_color_override("font_color", Color("#e8b866"))
 	layout.add_child(enemy_heading)
 
@@ -88,8 +92,12 @@ func _build_interface() -> void:
 	portrait_mark.add_theme_color_override("font_color", Color("#e8b866"))
 	portrait_center.add_child(portrait_mark)
 
-	var enemy_name_text := _make_label(enemy_name, 22, true)
+	enemy_name_text = _make_label(enemy_name, 22, true)
 	layout.add_child(enemy_name_text)
+
+	encounter_title_text = _make_label("", 14, true)
+	encounter_title_text.add_theme_color_override("font_color", Color("#9876A8"))
+	layout.add_child(encounter_title_text)
 
 	enemy_hp_text = _make_label("HP", 16)
 	layout.add_child(enemy_hp_text)
@@ -100,42 +108,61 @@ func _build_interface() -> void:
 	divider.add_theme_color_override("separator", Color("#394642"))
 	layout.add_child(divider)
 
-	var question_panel := PanelContainer.new()
-	question_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	question_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#1b2623")))
-	layout.add_child(question_panel)
+	var encounter_panel := PanelContainer.new()
+	encounter_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	encounter_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#1b2623")))
+	layout.add_child(encounter_panel)
 
-	var question_content := VBoxContainer.new()
-	question_content.add_theme_constant_override("separation", 10)
-	question_panel.add_child(question_content)
+	var encounter_content := VBoxContainer.new()
+	encounter_content.add_theme_constant_override("separation", 8)
+	encounter_panel.add_child(encounter_content)
 
-	var question_heading := _make_label("PERGUNTA", 16, true)
-	question_heading.add_theme_color_override("font_color", Color("#e8b866"))
-	question_content.add_child(question_heading)
+	var intro_heading := _make_label("CONTEXTO DA OCORRENCIA", 14, true)
+	intro_heading.add_theme_color_override("font_color", Color("#83B692"))
+	encounter_content.add_child(intro_heading)
+	intro_text = _make_label("", 16)
+	intro_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encounter_content.add_child(intro_text)
 
-	question_text = _make_label("", 21, true)
-	question_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	question_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	question_content.add_child(question_text)
+	var boss_heading := _make_label("TRANSMISSAO / ACAO DO SUBSISTEMA", 14, true)
+	boss_heading.add_theme_color_override("font_color", Color("#D7A84B"))
+	encounter_content.add_child(boss_heading)
+	boss_action_text = _make_label("", 16)
+	boss_action_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boss_action_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encounter_content.add_child(boss_action_text)
 
-	answers_grid = GridContainer.new()
-	answers_grid.add_theme_constant_override("h_separation", 10)
-	answers_grid.add_theme_constant_override("v_separation", 8)
-	answers_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	question_content.add_child(answers_grid)
+	var situation_heading := _make_label("SITUACAO OPERACIONAL", 14, true)
+	situation_heading.add_theme_color_override("font_color", Color("#D9D8CC"))
+	encounter_content.add_child(situation_heading)
+	situation_text = _make_label("", 20, true)
+	situation_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	situation_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encounter_content.add_child(situation_text)
 
-	for answer_index in range(4):
-		var answer_button := Button.new()
-		answer_button.custom_minimum_size = Vector2(0, 58)
-		answer_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		answer_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		answer_button.add_theme_font_size_override("font_size", 15)
-		answer_button.add_theme_stylebox_override("normal", _make_button_style(Color("#34433d")))
-		answer_button.add_theme_stylebox_override("hover", _make_button_style(Color("#46584f")))
-		answer_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#27332f")))
-		answer_button.pressed.connect(_on_answer_selected.bind(answer_index))
-		answer_buttons.append(answer_button)
-		answers_grid.add_child(answer_button)
+	var intervention_heading := _make_label("INTERVENCOES DISPONIVEIS", 14, true)
+	intervention_heading.add_theme_color_override("font_color", Color("#e8b866"))
+	encounter_content.add_child(intervention_heading)
+
+	interventions_grid = GridContainer.new()
+	interventions_grid.add_theme_constant_override("h_separation", 10)
+	interventions_grid.add_theme_constant_override("v_separation", 8)
+	interventions_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encounter_content.add_child(interventions_grid)
+
+	for intervention_index in range(4):
+		var intervention_button := Button.new()
+		intervention_button.custom_minimum_size = Vector2(0, 58)
+		intervention_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		intervention_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		intervention_button.add_theme_font_size_override("font_size", 15)
+		intervention_button.add_theme_stylebox_override("normal", _make_button_style(Color("#34433d")))
+		intervention_button.add_theme_stylebox_override("hover", _make_button_style(Color("#46584f")))
+		intervention_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#27332f")))
+		intervention_button.pressed.connect(_on_intervention_selected.bind(intervention_index))
+		intervention_buttons.append(intervention_button)
+		interventions_grid.add_child(intervention_button)
 
 	status_text = _make_label("", 16, true)
 	status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -159,92 +186,161 @@ func _build_interface() -> void:
 	footer.add_child(player_hp_bar)
 
 
-func _update_answer_columns() -> void:
-	if is_instance_valid(answers_grid):
-		answers_grid.columns = 1 if get_viewport_rect().size.x < 720 else 2
+func _update_intervention_columns() -> void:
+	if is_instance_valid(interventions_grid):
+		interventions_grid.columns = 1 if get_viewport_rect().size.x < 720 else 2
 
 
-func _load_questions() -> bool:
-	var file := FileAccess.open(QUESTIONS_PATH, FileAccess.READ)
+func _load_encounters() -> bool:
+	var file := FileAccess.open(ENCOUNTERS_PATH, FileAccess.READ)
 	if file == null:
-		push_error("Falha ao abrir %s (codigo %d)." % [QUESTIONS_PATH, FileAccess.get_open_error()])
+		push_error("Falha ao abrir %s (codigo %d)." % [ENCOUNTERS_PATH, FileAccess.get_open_error()])
 		return false
 
 	var json := JSON.new()
 	var parse_result := json.parse(file.get_as_text())
 	if parse_result != OK:
-		push_error("JSON invalido em %s, linha %d: %s" % [QUESTIONS_PATH, json.get_error_line(), json.get_error_message()])
+		push_error("JSON invalido em %s, linha %d: %s" % [ENCOUNTERS_PATH, json.get_error_line(), json.get_error_message()])
 		return false
 
 	var parsed: Variant = json.data
 	if typeof(parsed) != TYPE_ARRAY or parsed.is_empty():
-		push_error("O arquivo de perguntas deve conter uma lista JSON nao vazia.")
+		push_error("O arquivo de encontros deve conter uma lista JSON nao vazia.")
 		return false
 
 	for item in parsed:
 		if typeof(item) != TYPE_DICTIONARY:
-			push_error("Cada pergunta deve ser um objeto JSON.")
+			push_error("Cada encontro deve ser um objeto JSON.")
 			return false
-		if not item.has("question") or not item.has("answers") or not item.has("correct_answer"):
-			push_error("Pergunta sem question, answers ou correct_answer.")
+		var required_fields := ["id", "boss", "title", "intro", "boss_action", "situation", "choices", "correct_choice", "explanation", "concept", "outcome"]
+		for required_field in required_fields:
+			if not item.has(required_field):
+				push_error("Encontro sem campo obrigatorio '%s'." % required_field)
+				return false
+		if typeof(item["id"]) != TYPE_INT:
+			push_error("O id do encontro deve ser um inteiro.")
 			return false
-		if typeof(item["question"]) != TYPE_STRING or typeof(item["answers"]) != TYPE_ARRAY:
-			push_error("Texto da pergunta ou alternativas em formato invalido.")
+		if typeof(item["boss"]) != TYPE_STRING or typeof(item["title"]) != TYPE_STRING:
+			push_error("boss e title devem ser textos.")
 			return false
-		if item["answers"].size() != 4:
-			push_error("Cada pergunta deve ter exatamente quatro alternativas.")
+		if not KNOWN_BOSSES.has(item["boss"]):
+			push_error("Identificador de boss inesperado: %s." % item["boss"])
 			return false
-		var correct_answer_type := typeof(item["correct_answer"])
-		if correct_answer_type != TYPE_INT and correct_answer_type != TYPE_FLOAT:
-			push_error("A resposta correta deve ser um numero inteiro de 0 a 3.")
+		for text_field in ["intro", "boss_action", "situation", "explanation", "concept"]:
+			if typeof(item[text_field]) != TYPE_STRING:
+				push_error("O campo '%s' deve ser texto." % text_field)
+				return false
+		if typeof(item["choices"]) != TYPE_ARRAY or item["choices"].size() != 4:
+			push_error("Cada encontro deve ter exatamente quatro choices.")
 			return false
-		var correct_answer := int(item["correct_answer"])
-		if float(item["correct_answer"]) != float(correct_answer) or correct_answer < 0 or correct_answer > 3:
-			push_error("A resposta correta deve ser um numero inteiro de 0 a 3.")
+		for choice in item["choices"]:
+			if typeof(choice) != TYPE_STRING:
+				push_error("Todas as choices devem ser texto.")
+				return false
+		if typeof(item["correct_choice"]) != TYPE_INT:
+			push_error("correct_choice deve ser um numero inteiro de 0 a 3.")
 			return false
-		for answer in item["answers"]:
-			if typeof(answer) != TYPE_STRING:
-				push_error("Todas as alternativas devem ser texto.")
+		var correct_choice := int(item["correct_choice"])
+		if correct_choice < 0 or correct_choice > 3:
+			push_error("correct_choice deve estar entre 0 e 3.")
+			return false
+		if typeof(item["outcome"]) != TYPE_DICTIONARY:
+			push_error("O campo outcome deve ser um objeto JSON.")
+			return false
+		for outcome_key in ["correct", "incorrect"]:
+			if not item["outcome"].has(outcome_key) or typeof(item["outcome"][outcome_key]) != TYPE_STRING:
+				push_error("O outcome deve conter texto 'correct' e 'incorrect'.")
 				return false
 
-	questions = parsed
+	parsed.sort_custom(func(a, b): return int(a["id"]) < int(b["id"]))
+	if parsed.size() != 25:
+		push_error("O arquivo deve conter exatamente 25 encontros; encontrados %d." % parsed.size())
+		return false
+
+	var seen_ids: Dictionary = {}
+	for index in range(parsed.size()):
+		var item: Dictionary = parsed[index]
+		var encounter_id := int(item["id"])
+		if encounter_id != index + 1:
+			push_error("Os encontros devem ter ids sequenciais de 1 a 25.")
+			return false
+		if seen_ids.has(encounter_id):
+			push_error("Id de encontro duplicado: %d." % encounter_id)
+			return false
+		seen_ids[encounter_id] = true
+		var expected_boss := ""
+		if encounter_id <= 11:
+			expected_boss = "IRONCLAD"
+		elif encounter_id <= 16:
+			expected_boss = "OVERSEER"
+		elif encounter_id <= 22:
+			expected_boss = "THE FRAGMENTER"
+		else:
+			expected_boss = "ARCHIVIST"
+		if item["boss"] != expected_boss:
+			push_error("Boss inesperado no encontro %d: esperado %s, recebido %s." % [encounter_id, expected_boss, item["boss"]])
+			return false
+
+	encounters = parsed
 	return true
 
 
-func _show_next_question() -> void:
-	if question_cursor >= question_order.size():
-		question_order.clear()
-		for question_index in range(questions.size()):
-			question_order.append(question_index)
-		question_order.shuffle()
-		question_cursor = 0
+func _show_next_encounter() -> void:
+	if encounter_cursor >= encounters.size():
+		return
 
-	current_question = questions[question_order[question_cursor]]
-	question_cursor += 1
-	question_text.text = str(current_question["question"])
-	for answer_index in range(answer_buttons.size()):
-		answer_buttons[answer_index].text = str(current_question["answers"][answer_index])
+	current_encounter = encounters[encounter_cursor]
+	encounter_cursor += 1
+
+	var next_enemy_name := str(current_encounter["boss"])
+	if next_enemy_name != enemy_name:
+		enemy_name = next_enemy_name
+		enemy_hp = enemy_max_hp
+	enemy_name_text.text = enemy_name
+	encounter_title_text.text = str(current_encounter["title"])
+	intro_text.text = str(current_encounter["intro"])
+	boss_action_text.text = str(current_encounter["boss_action"])
+	situation_text.text = str(current_encounter["situation"])
+
+	for intervention_index in range(intervention_buttons.size()):
+		intervention_buttons[intervention_index].text = str(current_encounter["choices"][intervention_index])
+	_update_health_bars()
 
 
-func _on_answer_selected(answer_index: int) -> void:
-	if battle_state != BattleState.WAITING_FOR_ANSWER:
+func _on_intervention_selected(intervention_index: int) -> void:
+	if battle_state != BattleState.WAITING_FOR_INTERVENTION:
 		return
 
 	_set_battle_state(BattleState.RESOLVING_PLAYER_ATTACK)
-	var correct := answer_index == int(current_question["correct_answer"])
+	var correct := intervention_index == int(current_encounter["correct_choice"])
 	var damage := player_base_damage * 2 if correct else int(player_base_damage * 0.5)
 	enemy_hp = maxi(0, enemy_hp - damage)
 	_update_health_bars()
-	status_text.text = "Correto! Voce causou %d de dano." % damage if correct else "Errado. Voce causou %d de dano." % damage
+
+	var result_heading := "INTERVENCAO BEM-SUCEDIDA" if correct else "INTERVENCAO FALHOU"
+	var outcome_text := str(current_encounter["outcome"]["correct"]) if correct else str(current_encounter["outcome"]["incorrect"])
+	status_text.text = "%s - causou %d de dano.\n%s\n%s\nCONCEITO: %s" % [
+		result_heading,
+		damage,
+		outcome_text,
+		str(current_encounter["explanation"]),
+		str(current_encounter["concept"])
+	]
 
 	await get_tree().create_timer(0.45).timeout
 	if enemy_hp <= 0:
-		_set_battle_state(BattleState.BATTLE_WON)
-		status_text.text = "Vitoria! %s foi derrotado." % enemy_name
+		if encounter_cursor >= encounters.size():
+			_set_battle_state(BattleState.BATTLE_WON)
+			status_text.text += "\n\nVitoria! %s foi derrotado." % enemy_name
+			return
+		status_text.text += "\n\n%s perdeu o controle deste setor." % enemy_name
+		_show_next_encounter()
+		_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
+		status_text.text += "\nSelecione uma intervencao."
 		return
 
 	_set_battle_state(BattleState.ENEMY_TURN)
-	status_text.text = "%s ataca e causa %d de dano." % [enemy_name, enemy_attack_damage]
+	status_text.text += "\n\n%s contra-ataca e causa %d de dano." % [enemy_name, enemy_attack_damage]
 	await get_tree().create_timer(0.45).timeout
 	player_hp = maxi(0, player_hp - enemy_attack_damage)
 	_update_health_bars()
@@ -252,17 +348,21 @@ func _on_answer_selected(answer_index: int) -> void:
 		_set_battle_state(BattleState.BATTLE_LOST)
 		status_text.text = "Derrota. %s venceu a batalha." % enemy_name
 		return
+	if encounter_cursor >= encounters.size():
+		_set_battle_state(BattleState.BATTLE_WON)
+		status_text.text = "Vitoria! %s foi neutralizado.\nO subsistema FCTarc13 foi recuperado." % enemy_name
+		return
 
-	_show_next_question()
-	_set_battle_state(BattleState.WAITING_FOR_ANSWER)
-	status_text.text = "Escolha uma resposta."
+	_show_next_encounter()
+	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
+	status_text.text += "\nSelecione uma intervencao."
 
 
 func _set_battle_state(next_state: BattleState) -> void:
 	battle_state = next_state
-	var can_answer := battle_state == BattleState.WAITING_FOR_ANSWER
-	for answer_button in answer_buttons:
-		answer_button.disabled = not can_answer
+	var can_intervene := battle_state == BattleState.WAITING_FOR_INTERVENTION
+	for intervention_button in intervention_buttons:
+		intervention_button.disabled = not can_intervene
 
 
 func _update_health_bars() -> void:
