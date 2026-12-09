@@ -10,6 +10,7 @@ enum BattleState {
 
 const ENCOUNTERS_PATH := "res://data/questions.json"
 const KNOWN_BOSSES := ["IRONCLAD", "OVERSEER", "THE FRAGMENTER", "ARCHIVIST"]
+const RESULT_DISPLAY_SECONDS := 10.0
 
 @export var player_name := "Aventureiro"
 @export var player_max_hp := 100
@@ -36,8 +37,10 @@ var boss_action_text: Label
 var situation_text: Label
 var status_text: Label
 var concept_text: Label
+var skip_feedback_button: Button
 var interventions_grid: GridContainer
 var intervention_buttons: Array[Button] = []
+var feedback_skip_requested := false
 
 
 func _ready() -> void:
@@ -163,6 +166,16 @@ func _build_interface() -> void:
 	concept_text.add_theme_color_override("font_color", Color("#A7B6B8"))
 	layout.add_child(concept_text)
 
+	skip_feedback_button = Button.new()
+	skip_feedback_button.text = "PULAR ESPERA"
+	skip_feedback_button.custom_minimum_size = Vector2(180, 40)
+	skip_feedback_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	skip_feedback_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
+	skip_feedback_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
+	skip_feedback_button.visible = false
+	skip_feedback_button.pressed.connect(_skip_feedback)
+	layout.add_child(skip_feedback_button)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 16)
 	layout.add_child(footer)
@@ -211,7 +224,7 @@ func _load_encounters() -> bool:
 			if not item.has(required_field):
 				push_error("Encontro sem campo obrigatorio '%s'." % required_field)
 				return false
-		if typeof(item["id"]) != TYPE_INT:
+		if not _is_integer_number(item["id"]):
 			push_error("O id do encontro deve ser um inteiro.")
 			return false
 		if typeof(item["boss"]) != TYPE_STRING or typeof(item["title"]) != TYPE_STRING:
@@ -231,7 +244,7 @@ func _load_encounters() -> bool:
 			if typeof(choice) != TYPE_STRING:
 				push_error("Todas as choices devem ser texto.")
 				return false
-		if typeof(item["correct_choice"]) != TYPE_INT:
+		if not _is_integer_number(item["correct_choice"]):
 			push_error("correct_choice deve ser um numero inteiro de 0 a 3.")
 			return false
 		var correct_choice := int(item["correct_choice"])
@@ -277,6 +290,15 @@ func _load_encounters() -> bool:
 
 	encounters = parsed
 	return true
+
+
+func _is_integer_number(value: Variant) -> bool:
+	var value_type := typeof(value)
+	if value_type == TYPE_INT:
+		return true
+	if value_type != TYPE_FLOAT:
+		return false
+	return floor(float(value)) == float(value)
 
 
 func _show_next_encounter() -> void:
@@ -330,7 +352,7 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	]
 	concept_text.text = "CONCEITO DO SISTEMA // " + str(current_encounter["concept"])
 
-	await get_tree().create_timer(0.45).timeout
+	await _wait_for_feedback()
 	if enemy_hp <= 0:
 		if encounter_cursor >= encounters.size():
 			_set_battle_state(BattleState.BATTLE_WON)
@@ -346,17 +368,47 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	await get_tree().create_timer(0.45).timeout
 	player_hp = maxi(0, player_hp - enemy_attack_damage)
 	_update_health_bars()
+	status_text.text += "\nDano recebido: %d. HP: %d / %d." % [
+		enemy_attack_damage,
+		player_hp,
+		player_max_hp
+	]
 	if player_hp <= 0:
 		_set_battle_state(BattleState.BATTLE_LOST)
-		status_text.text = "Derrota. %s venceu a batalha." % enemy_name
+		status_text.text += "\nDerrota. %s venceu a batalha." % enemy_name
+		await _wait_for_feedback()
 		return
 	if encounter_cursor >= encounters.size():
 		_set_battle_state(BattleState.BATTLE_WON)
 		status_text.text += "\n\nVitoria! Os 25 encontros foram concluidos."
+		await _wait_for_feedback()
 		return
 
+	await _wait_for_feedback()
 	_show_next_encounter()
 	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
+
+
+func _wait_for_feedback() -> void:
+	feedback_skip_requested = false
+	skip_feedback_button.visible = true
+	skip_feedback_button.disabled = false
+
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = RESULT_DISPLAY_SECONDS
+	add_child(timer)
+	timer.start()
+	while timer.time_left > 0.0 and not feedback_skip_requested:
+		await get_tree().process_frame
+	timer.queue_free()
+
+	skip_feedback_button.visible = false
+
+
+func _skip_feedback() -> void:
+	feedback_skip_requested = true
+	skip_feedback_button.disabled = true
 
 
 func _set_battle_state(next_state: BattleState) -> void:
