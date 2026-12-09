@@ -38,6 +38,7 @@ var situation_text: Label
 var status_text: Label
 var concept_text: Label
 var skip_feedback_button: Button
+var encounter_scroll: ScrollContainer
 var interventions_grid: GridContainer
 var intervention_buttons: Array[Button] = []
 var feedback_skip_requested := false
@@ -46,6 +47,7 @@ var feedback_skip_requested := false
 func _ready() -> void:
 	player_hp = player_max_hp
 	enemy_hp = enemy_max_hp
+	get_window().min_size = Vector2i(960, 600)
 	_build_interface()
 	get_viewport().size_changed.connect(_update_intervention_columns)
 	_update_intervention_columns()
@@ -77,6 +79,8 @@ func _build_interface() -> void:
 	add_child(margins)
 
 	var layout := VBoxContainer.new()
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_theme_constant_override("separation", 10)
 	margins.add_child(layout)
 
@@ -101,13 +105,22 @@ func _build_interface() -> void:
 	boss_content.add_child(enemy_hp_bar)
 
 	var encounter_panel := PanelContainer.new()
+	encounter_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	encounter_panel.add_theme_stylebox_override("panel", _make_panel_style(Color("#243442")))
 	layout.add_child(encounter_panel)
 
+	encounter_scroll = ScrollContainer.new()
+	encounter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encounter_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	encounter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	encounter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	encounter_panel.add_child(encounter_scroll)
+
 	var encounter_content := VBoxContainer.new()
+	encounter_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encounter_content.add_theme_constant_override("separation", 8)
-	encounter_panel.add_child(encounter_content)
+	encounter_scroll.add_child(encounter_content)
 
 	var intro_heading := _make_label("RELATORIO DE CAMPO", 14, true)
 	intro_heading.add_theme_color_override("font_color", Color("#83B692"))
@@ -158,13 +171,13 @@ func _build_interface() -> void:
 	status_text = _make_label("", 16, true)
 	status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_child(status_text)
+	encounter_content.add_child(status_text)
 
 	concept_text = _make_label("", 13)
 	concept_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	concept_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	concept_text.add_theme_color_override("font_color", Color("#A7B6B8"))
-	layout.add_child(concept_text)
+	encounter_content.add_child(concept_text)
 
 	skip_feedback_button = Button.new()
 	skip_feedback_button.text = "PULAR ESPERA"
@@ -174,7 +187,7 @@ func _build_interface() -> void:
 	skip_feedback_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
 	skip_feedback_button.visible = false
 	skip_feedback_button.pressed.connect(_skip_feedback)
-	layout.add_child(skip_feedback_button)
+	encounter_content.add_child(skip_feedback_button)
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 16)
@@ -195,7 +208,7 @@ func _build_interface() -> void:
 
 func _update_intervention_columns() -> void:
 	if is_instance_valid(interventions_grid):
-		interventions_grid.columns = 1 if get_viewport_rect().size.x < 720 else 2
+		interventions_grid.columns = 1 if get_viewport_rect().size.x < 900 else 2
 
 
 func _load_encounters() -> bool:
@@ -323,6 +336,7 @@ func _show_next_encounter() -> void:
 	situation_text.text = str(current_encounter["situation"])
 	status_text.text = ""
 	concept_text.text = ""
+	encounter_scroll.scroll_vertical = 0
 
 	for intervention_index in range(intervention_buttons.size()):
 		intervention_buttons[intervention_index].text = str(current_encounter["choices"][intervention_index])
@@ -393,6 +407,11 @@ func _wait_for_feedback() -> void:
 	feedback_skip_requested = false
 	skip_feedback_button.visible = true
 	skip_feedback_button.disabled = false
+
+	await get_tree().process_frame
+	var vertical_scrollbar := encounter_scroll.get_v_scroll_bar()
+	if vertical_scrollbar.visible:
+		encounter_scroll.scroll_vertical = int(vertical_scrollbar.max_value)
 
 	var timer := Timer.new()
 	timer.one_shot = true
