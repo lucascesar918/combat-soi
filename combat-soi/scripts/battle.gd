@@ -31,6 +31,7 @@ var enemy_hp_text: Label
 var player_hp_bar: ProgressBar
 var player_hp_text: Label
 var enemy_name_text: Label
+var enemy_sprite: TextureRect
 var encounter_title_text: Label
 var intro_text: Label
 var boss_action_text: Label
@@ -98,6 +99,12 @@ func _build_interface() -> void:
 	boss_panel.add_child(boss_content)
 
 	boss_content.add_child(_make_icon_badge("!", Color("#D7A84B"), 64))
+	enemy_sprite = TextureRect.new()
+	enemy_sprite.custom_minimum_size = Vector2(104, 104)
+	enemy_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	enemy_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	enemy_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_content.add_child(enemy_sprite)
 	var boss_details := VBoxContainer.new()
 	boss_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boss_details.add_theme_constant_override("separation", 4)
@@ -379,7 +386,14 @@ func _load_encounters() -> bool:
 			push_error("Boss inesperado no encontro %d: esperado %s, recebido %s." % [encounter_id, expected_boss, item["boss"]])
 			return false
 
-	encounters = parsed
+	var active_boss := str(get_node("/root/GameProgress").get("active_boss"))
+	if not KNOWN_BOSSES.has(active_boss):
+		push_error("Nenhum boss valido foi selecionado para este combate.")
+		return false
+	encounters = parsed.filter(func(item: Dictionary) -> bool: return str(item["boss"]) == active_boss)
+	if encounters.is_empty():
+		push_error("Nenhum encontro foi encontrado para o boss %s." % active_boss)
+		return false
 	return true
 
 
@@ -404,10 +418,12 @@ func _show_next_encounter() -> void:
 		enemy_name = next_enemy_name
 		enemy_hp = enemy_max_hp
 	enemy_name_text.text = enemy_name
-	encounter_title_text.text = "%s  |  ENCONTRO %02d / %02d" % [
+	_update_enemy_sprite(enemy_name)
+	encounter_title_text.text = "%s  |  ENCONTRO %02d / %02d  |  QUESTAO %02d" % [
 		str(current_encounter["title"]),
+		encounter_cursor,
+		encounters.size(),
 		int(current_encounter["id"]),
-		encounters.size()
 	]
 	intro_text.text = str(current_encounter["intro"])
 	boss_action_text.text = str(current_encounter["boss_action"])
@@ -458,6 +474,7 @@ func _on_intervention_selected(intervention_index: int) -> void:
 			_set_battle_state(BattleState.BATTLE_WON)
 			status_text.text += "\n\nVitoria! %s foi derrotado." % enemy_name
 			feedback_mark.text = "OK"
+			await _return_to_hub(true)
 			return
 		status_text.text += "\n\n%s foi neutralizado neste encontro." % enemy_name
 		_show_next_encounter()
@@ -481,12 +498,14 @@ func _on_intervention_selected(intervention_index: int) -> void:
 		status_text.text += "\nDerrota. %s venceu a batalha." % enemy_name
 		feedback_mark.text = "!!"
 		await _wait_for_feedback()
+		await _return_to_hub(false)
 		return
 	if encounter_cursor >= encounters.size():
 		_set_battle_state(BattleState.BATTLE_WON)
-		status_text.text += "\n\nVitoria! Os 25 encontros foram concluidos."
+		status_text.text += "\n\nVitoria! Os encontros deste subsistema foram concluidos."
 		feedback_mark.text = "OK"
 		await _wait_for_feedback()
+		await _return_to_hub(true)
 		return
 
 	await _wait_for_feedback()
@@ -516,6 +535,33 @@ func _wait_for_feedback() -> void:
 func _skip_feedback() -> void:
 	feedback_skip_requested = true
 	skip_feedback_button.disabled = true
+
+
+func _update_enemy_sprite(boss_name: String) -> void:
+	var boss_info: Dictionary = get_node("/root/GameProgress").call("get_boss_info", boss_name)
+	var sprite_path := str(boss_info.get("sprite", ""))
+	if sprite_path.is_empty():
+		push_error("Sprite nao configurado para o boss %s." % boss_name)
+		return
+	var texture := load(sprite_path) as Texture2D
+	if texture == null:
+		push_error("Falha ao carregar o sprite do boss em %s." % sprite_path)
+		return
+	enemy_sprite.texture = texture
+
+
+func _return_to_hub(victory: bool) -> void:
+	var progression := get_node("/root/GameProgress")
+	if victory:
+		if not progression.call("complete_active_boss"):
+			push_error("Nao foi possivel registrar a conclusao do boss atual.")
+	else:
+		progression.call("clear_active_boss")
+		status_text.text += "\nRetornando ao hub. O boss continua disponivel para uma nova tentativa."
+	await get_tree().create_timer(1.0).timeout
+	var error := get_tree().change_scene_to_file("res://scenes/hub.tscn")
+	if error != OK:
+		push_error("Falha ao retornar ao hub (codigo %d)." % error)
 
 
 func _set_battle_state(next_state: BattleState) -> void:
