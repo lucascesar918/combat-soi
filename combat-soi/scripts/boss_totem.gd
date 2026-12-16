@@ -7,12 +7,14 @@ var boss_id := ""
 var boss_info: Dictionary = {}
 var state := "BLOQUEADO"
 var nearby := false
+var achievement_unlocked := false
 var boss_texture: Texture2D
 var boss_sprite: Sprite2D
 var name_label: Label
 var subsystem_label: Label
 var state_label: Label
 var prompt_label: Label
+var achievement_label: Label
 
 
 func configure(new_boss_id: String, new_boss_info: Dictionary) -> void:
@@ -63,8 +65,15 @@ func _ready() -> void:
 	state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(state_label)
 
+	achievement_label = _make_label("★ PERFEITO", 10, Color("#D7A84B"))
+	achievement_label.position = Vector2(-85, 76)
+	achievement_label.size = Vector2(170, 18)
+	achievement_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	achievement_label.visible = achievement_unlocked
+	add_child(achievement_label)
+
 	prompt_label = _make_label("E / ENTER", 11, Color("#D9D8CC"))
-	prompt_label.position = Vector2(-60, 78)
+	prompt_label.position = Vector2(-60, 94)
 	prompt_label.size = Vector2(120, 20)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.visible = false
@@ -75,8 +84,23 @@ func _ready() -> void:
 func set_state(new_state: String) -> void:
 	state = new_state
 	if is_instance_valid(state_label):
-		state_label.text = state
+		state_label.text = "OK  CONCLUIDO" if state == "CONCLUIDO" else state
 		state_label.add_theme_color_override("font_color", _state_color())
+	if is_instance_valid(boss_sprite):
+		boss_sprite.modulate = (
+			Color("#60736B")
+			if state == "CONCLUIDO"
+			else Color("#59646A")
+			if state == "BLOQUEADO"
+			else Color.WHITE
+		)
+	queue_redraw()
+
+
+func set_achievement_unlocked(value: bool) -> void:
+	achievement_unlocked = value
+	if is_instance_valid(achievement_label):
+		achievement_label.visible = achievement_unlocked
 	queue_redraw()
 
 
@@ -89,7 +113,13 @@ func set_nearby(value: bool) -> void:
 
 func _draw() -> void:
 	var tint := Color(str(boss_info.get("color", "#496273")))
-	var frame_color := Color("#83B692") if nearby and state == "DISPONIVEL" else tint
+	var frame_color := (
+		Color("#83B692")
+		if state == "CONCLUIDO" or nearby and state == "DISPONIVEL"
+		else Color("#34434A")
+		if state == "BLOQUEADO"
+		else tint
+	)
 	var base := Color("#30434C") if state != "BLOQUEADO" else Color("#202B31")
 	draw_rect(Rect2(-48, -11, 96, 58), base, true)
 	draw_rect(Rect2(-48, -11, 96, 58), frame_color, false, 3.0)
@@ -100,6 +130,9 @@ func _draw() -> void:
 	draw_rect(Rect2(-66, 56, 132, 8), tint, false, 2.0)
 	draw_circle(Vector2(-38, -2), 3, tint)
 	draw_circle(Vector2(38, -2), 3, tint)
+	if achievement_unlocked:
+		draw_circle(Vector2(43, -39), 11, Color("#D7A84B"))
+		draw_circle(Vector2(43, -39), 7, Color("#302B1B"))
 	if nearby and state == "DISPONIVEL":
 		draw_rect(Rect2(-52, -15, 104, 66), Color("#83B692"), false, 2.0)
 
@@ -120,7 +153,7 @@ func _state_color() -> Color:
 		"DISPONIVEL":
 			return Color("#83B692")
 		"CONCLUIDO":
-			return Color("#A7B6B8")
+			return Color("#83B692")
 		_:
 			return Color("#D65B45")
 

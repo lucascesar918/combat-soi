@@ -213,10 +213,19 @@ func _refresh_totem_states() -> void:
 	var progression := get_node("/root/GameProgress")
 	var completed: Array = progression.get("completed_bosses")
 	var completed_count := completed.size()
-	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d" % [completed_count, totems.size()]
+	var perfect_count := progression.get("unlocked_achievements").size()
+	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d   |   PERFEITOS  %d" % [
+		completed_count,
+		totems.size(),
+		perfect_count
+	]
 	for boss_id in totems:
 		var state := str(progression.call("get_boss_state", str(boss_id)))
 		totems[boss_id].call("set_state", state)
+		totems[boss_id].call(
+			"set_achievement_unlocked",
+			progression.call("has_perfect_achievement", str(boss_id))
+		)
 		if state == "DISPONIVEL":
 			totems[boss_id].call("set_nearby", nearest_totem == totems[boss_id])
 	if is_instance_valid(nearest_totem):
