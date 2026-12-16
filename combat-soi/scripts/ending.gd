@@ -87,7 +87,7 @@ func _build_interface() -> void:
 	ending_content.add_child(recognition_text)
 
 	continue_button = Button.new()
-	continue_button.text = "VOLTAR AO HUB"
+	continue_button.text = "Voltar ao Hub"
 	continue_button.custom_minimum_size = Vector2(0, 52)
 	continue_button.add_theme_font_override("font", terminal_font)
 	continue_button.add_theme_font_size_override("font_size", 15)
@@ -128,13 +128,13 @@ void fragment() {
 
 func _run_recovery_sequence() -> void:
 	var recovery_messages := [
-		"> VALIDANDO INTEGRIDADE DOS SUBSISTEMAS...",
+		"> VALIDANDO A INTEGRIDADE DOS SUBSISTEMAS...",
 		"> HARDWARE E PROCESSOS: RESPOSTA ESTÁVEL.",
 		"> MEMÓRIA PRINCIPAL: MAPEAMENTO RESTAURADO.",
 		"> SISTEMA DE ARQUIVOS: ÍNDICES RECONSTRUÍDOS.",
-		"> REMOVENDO INTERFERÊNCIA DE NULL...",
+		"> REMOVENDO A INTERFERÊNCIA DE NULL...",
 		"> ENERGIA, CONTROLE E ACESSO: NORMALIZADOS.",
-		"> FCTarc13: TODOS OS SISTEMAS OPERACIONAIS."
+		"> FCTarc13: TODOS OS SISTEMAS FUNCIONANDO."
 	]
 	for message in recovery_messages:
 		terminal_log.text += message + "\n"
@@ -156,36 +156,36 @@ func _finish_ending() -> void:
 		+ "a FCTarc13 pode operar com segurança. Você ajudou a restaurar cada subsistema."
 	)
 	statistics_text.text = (
-		"CHEFES DERROTADOS: %d / %d\n"
-		+ "QUESTÕES RESPONDIDAS: %d\n"
-		+ "RESPOSTAS CORRETAS: %d\n"
-		+ "PRECISÃO GERAL: %.1f%%\n"
-		+ "VITÓRIAS PERFEITAS: %d"
-	) % [
-		int(statistics.get("bosses_defeated", 0)),
-		int(statistics.get("bosses_required", 0)),
-		int(statistics.get("questions_answered", 0)),
-		int(statistics.get("correct_answers", 0)),
-		accuracy,
-		int(statistics.get("perfect_victories", 0))
-	]
+		(
+			"CHEFES DERROTADOS: %d / %d\n"
+			+ "QUESTÕES RESPONDIDAS: %d\n"
+			+ "RESPOSTAS CORRETAS: %d\n"
+			+ "PRECISÃO GERAL: %.1f%%\n"
+			+ "VITÓRIAS PERFEITAS: %d"
+		)
+		% [
+			int(statistics.get("bosses_defeated", 0)),
+			int(statistics.get("bosses_required", 0)),
+			int(statistics.get("questions_answered", 0)),
+			int(statistics.get("correct_answers", 0)),
+			accuracy,
+			int(statistics.get("perfect_victories", 0))
+		]
+	)
+	var performance_message := ""
 	if bool(statistics.get("all_perfect_achievements", false)):
-		recognition_text.text = (
-			"DISTINÇÃO MÁXIMA // Todas as conquistas perfeitas foram desbloqueadas. "
-			+ "A instalação reconhece sua precisão exemplar."
-		)
+		performance_message = "DISTINÇÃO MÁXIMA // Todas as conquistas perfeitas foram desbloqueadas. "
+		performance_message += "A instalação reconhece sua precisão exemplar."
 	elif accuracy >= 90.0:
-		recognition_text.text = (
-			"DESEMPENHO EXCEPCIONAL // A equipe reconhece sua precisão e persistência."
-		)
+		performance_message = "DESEMPENHO EXCEPCIONAL // "
+		performance_message += "A equipe reconhece sua precisão e persistência."
 	elif accuracy >= 60.0:
-		recognition_text.text = (
-			"RECUPERAÇÃO CONCLUÍDA // Seu conhecimento manteve a instalação em funcionamento."
-		)
+		performance_message = "RECUPERAÇÃO CONCLUÍDA // "
+		performance_message += "Seu conhecimento manteve a instalação em funcionamento."
 	else:
-		recognition_text.text = (
-			"SISTEMA ESTÁVEL // Cada tentativa contribuiu para a recuperação da instalação."
-		)
+		performance_message = "SISTEMA ESTÁVEL // Cada tentativa contribuiu "
+		performance_message += "para a recuperação da instalação."
+	recognition_text.text = performance_message
 	continue_button.visible = true
 	ending_ready = true
 	continue_button.grab_focus()
