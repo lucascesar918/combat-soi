@@ -213,7 +213,8 @@ func _refresh_totem_states() -> void:
 	var progression := get_node("/root/GameProgress")
 	var completed: Array = progression.get("completed_bosses")
 	var completed_count := completed.size()
-	var perfect_count := progression.get("unlocked_achievements").size()
+	var unlocked_achievements: Array = progression.get("unlocked_achievements")
+	var perfect_count: int = unlocked_achievements.size()
 	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d   |   PERFEITOS  %d" % [
 		completed_count,
 		totems.size(),
