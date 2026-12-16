@@ -84,7 +84,7 @@ func _ready() -> void:
 func set_state(new_state: String) -> void:
 	state = new_state
 	if is_instance_valid(state_label):
-		state_label.text = "OK  CONCLUIDO" if state == "CONCLUIDO" else state
+		state_label.text = "OK  RECUPERADO" if state == "CONCLUIDO" else _localized_state()
 		state_label.add_theme_color_override("font_color", _state_color())
 	if is_instance_valid(boss_sprite):
 		boss_sprite.modulate = (
@@ -156,6 +156,16 @@ func _state_color() -> Color:
 			return Color("#83B692")
 		_:
 			return Color("#D65B45")
+
+
+func _localized_state() -> String:
+	match state:
+		"DISPONIVEL":
+			return "DISPONÍVEL"
+		"BLOQUEADO":
+			return "BLOQUEADO"
+		_:
+			return state
 
 
 func _on_body_entered(body: Node2D) -> void:

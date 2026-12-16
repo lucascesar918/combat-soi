@@ -2,7 +2,7 @@
   {
     "id": 1,
     "boss": "IRONCLAD",
-    "title": "ARCHITECTURE SCAN",
+    "title": "DIAGNÓSTICO DE ARQUITETURA",
     "intro": "A arquitetura da FCTarc13 está parcialmente desconhecida. O terminal exige um diagnóstico antes que qualquer módulo seja reconstruído.",
     "boss_action": "IRONCLAD bloqueia o acesso ao painel e exige que você prove conhecer a máquina que pretende recuperar.",
     "situation": "Você precisa reunir informações suficientes para definir um sistema operacional compatível com o equipamento e com as aplicações que ele executará.",
@@ -40,7 +40,7 @@
   {
     "id": 2,
     "boss": "IRONCLAD",
-    "title": "HARDWARE INVENTORY",
+    "title": "INVENTÁRIO DE HARDWARE",
     "intro": "Quatro grupos de indicadores aparecem no painel de diagnóstico, mas seus sinais estão misturados.",
     "boss_action": "IRONCLAD ativa travas nos barramentos e impede o acesso aos módulos físicos.",
     "situation": "Identifique os principais recursos de hardware que precisam ser inventariados para continuar a recuperação.",
@@ -78,7 +78,7 @@
   {
     "id": 3,
     "boss": "IRONCLAD",
-    "title": "ROBOTIC ARM",
+    "title": "BRAÇO ROBÓTICO",
     "intro": "O braço robótico da instalação recebe comandos, mas o subsistema de diagnóstico não sabe como classificá-lo.",
     "boss_action": "IRONCLAD tenta registrar o braço como parte da memória e interrompe os comandos físicos.",
     "situation": "Classifique o braço de acordo com a função que exerce no fluxo de informações do computador.",
@@ -116,7 +116,7 @@
   {
     "id": 4,
     "boss": "IRONCLAD",
-    "title": "SYSTEM PURPOSE",
+    "title": "FUNÇÃO DO SISTEMA",
     "intro": "Um registro de engenharia descreve a FCTarc13: aplicações de pesquisa precisam executar e dispositivos físicos precisam ser controlados.",
     "boss_action": "IRONCLAD interpreta o registro como uma ordem para remover a camada que intermedeia os programas e o hardware.",
     "situation": "Restaure a função que justifica a existência de um sistema operacional nessa máquina.",
@@ -154,7 +154,7 @@
   {
     "id": 5,
     "boss": "IRONCLAD",
-    "title": "KERNEL FUNCTIONS",
+    "title": "FUNÇÕES DO NÚCLEO",
     "intro": "O núcleo responde parcialmente. Dois serviços fundamentais ainda estão indisponíveis e precisam ser restaurados.",
     "boss_action": "IRONCLAD tenta reduzir o sistema operacional a uma simples interface visual.",
     "situation": "Reative as duas funções clássicas que definem o papel do sistema operacional.",
@@ -192,7 +192,7 @@
   {
     "id": 6,
     "boss": "IRONCLAD",
-    "title": "RECOVERY PLAN",
+    "title": "PLANO DE RECUPERAÇÃO",
     "intro": "O terminal solicita o primeiro procedimento do projeto de recuperação. Uma ordem precipitada pode comprometer toda a instalação.",
     "boss_action": "IRONCLAD prepara-se para executar imediatamente qualquer código que você fornecer.",
     "situation": "Defina o que a equipe deve fazer antes de começar a implementar componentes do novo SO.",
@@ -230,7 +230,7 @@
   {
     "id": 7,
     "boss": "IRONCLAD",
-    "title": "KERNEL MODULES",
+    "title": "MÓDULOS DO NÚCLEO",
     "intro": "O núcleo está fragmentado em quatro subsistemas. O painel de manutenção solicita a identificação das áreas que precisam ser reconectadas.",
     "boss_action": "IRONCLAD tenta substituir os módulos do núcleo por aplicações comuns.",
     "situation": "Selecione a divisão didática correta para reconstruir o núcleo.",
@@ -268,7 +268,7 @@
   {
     "id": 8,
     "boss": "IRONCLAD",
-    "title": "PERSISTENT STORAGE",
+    "title": "ARMAZENAMENTO PERSISTENTE",
     "intro": "A energia foi cortada. A RAM perdeu seu conteúdo, mas a equipe precisa localizar a instalação persistente do sistema e dos programas.",
     "boss_action": "IRONCLAD fecha o compartimento de armazenamento e tenta convencer você de que os dados permanecem na memória principal.",
     "situation": "Localize onde o SO e os programas ficam guardados quando a máquina está desligada.",
@@ -306,7 +306,7 @@
   {
     "id": 9,
     "boss": "IRONCLAD",
-    "title": "DATA PERSISTENCE",
+    "title": "PERSISTÊNCIA DE DADOS",
     "intro": "O armazenamento secundário continua intacto, mas seu acesso foi bloqueado. Sem ele, os dados e programas não persistem entre desligamentos.",
     "boss_action": "IRONCLAD tenta transferir toda a instalação para a RAM.",
     "situation": "Restabeleça o papel do armazenamento secundário no ciclo de vida dos programas e do SO.",
@@ -344,7 +344,7 @@
   {
     "id": 10,
     "boss": "IRONCLAD",
-    "title": "FIRMWARE HANDOFF",
+    "title": "TRANSFERÊNCIA DO FIRMWARE",
     "intro": "A FCTarc13 recebe energia. Antes que o sistema operacional possa assumir, a placa-mãe precisa executar seu código de inicialização.",
     "boss_action": "IRONCLAD intercepta o procedimento de partida e tenta atribuí-lo ao escalonador.",
     "situation": "Identifique quem realiza a verificação/inicialização inicial do hardware e onde seu código fica armazenado.",
@@ -382,7 +382,7 @@
   {
     "id": 11,
     "boss": "IRONCLAD",
-    "title": "BOOT HANDOFF",
+    "title": "PASSAGEM DA INICIALIZAÇÃO",
     "intro": "A sequência clássica de inicialização chegou ao fim. O BIOS precisa entregar o controle ao próximo código executável.",
     "boss_action": "IRONCLAD tenta manter o firmware executando indefinidamente.",
     "situation": "Conclua a transferência de controle para que o carregamento do sistema possa prosseguir.",
@@ -420,7 +420,7 @@
   {
     "id": 12,
     "boss": "OVERSEER",
-    "title": "EXECUTION QUEUE",
+    "title": "FILA DE EXECUÇÃO",
     "intro": "Uma fila de tarefas críticas cresce no terminal. Algumas operações aguardam enquanto outras ocupam o recurso de processamento.",
     "boss_action": "OVERSEER altera continuamente a ordem da fila e impede que as tarefas avancem.",
     "situation": "Escolha o mecanismo que representa a decisão sobre qual tarefa será atendida em seguida.",
@@ -458,7 +458,7 @@
   {
     "id": 13,
     "boss": "OVERSEER",
-    "title": "CPU CONTENTION",
+    "title": "DISPUTA PELA CPU",
     "intro": "Vários programas aguardam tempo de CPU. Nenhum deles consegue decidir sozinho quando deve executar.",
     "boss_action": "OVERSEER tenta retirar do sistema operacional a autoridade sobre a distribuição do processador.",
     "situation": "Restaure a relação entre o SO, os programas e o escalonador.",
@@ -496,7 +496,7 @@
   {
     "id": 14,
     "boss": "OVERSEER",
-    "title": "MULTITASKING",
+    "title": "MULTITAREFA",
     "intro": "O monitor mostra vários programas ativos. A CPU alterna entre eles, criando a impressão de que avançam ao mesmo tempo.",
     "boss_action": "OVERSEER afirma que a máquina só pode executar um programa por vez.",
     "situation": "Identifique a classificação do sistema que alterna a CPU entre vários programas.",
@@ -534,7 +534,7 @@
   {
     "id": 15,
     "boss": "OVERSEER",
-    "title": "RUNNING INSTANCE",
+    "title": "INSTÂNCIA EM EXECUÇÃO",
     "intro": "O mesmo programa aparece em diferentes atividades. Você precisa explicar a diferença entre um arquivo de programa e uma atividade em execução.",
     "boss_action": "OVERSEER mistura programas armazenados com tarefas que estão efetivamente sendo executadas.",
     "situation": "Identifique a analogia que representa um processo como atividade em andamento, com estado e etapas.",
@@ -572,7 +572,7 @@
   {
     "id": 16,
     "boss": "OVERSEER",
-    "title": "PROCESS CONTROL",
+    "title": "CONTROLE DE PROCESSOS",
     "intro": "OVERSEER duplicou instâncias de um mesmo programa. Cada instância possui estado e consome recursos próprios.",
     "boss_action": "O boss tenta convencer o sistema de que o arquivo executável e cada execução são a mesma entidade.",
     "situation": "Restabeleça o gerenciamento correto da relação entre programa, processo e sistema operacional.",
@@ -610,7 +610,7 @@
   {
     "id": 17,
     "boss": "THE FRAGMENTER",
-    "title": "RESIDENT MEMORY",
+    "title": "MEMÓRIA RESIDENTE",
     "intro": "O núcleo está ativo, mas partes dos programas não estão disponíveis. O diagnóstico aponta para a memória principal.",
     "boss_action": "THE FRAGMENTER tenta expulsar da RAM os componentes necessários à execução.",
     "situation": "Restaure a relação entre RAM, sistema operacional e programas ativos.",
@@ -648,7 +648,7 @@
   {
     "id": 18,
     "boss": "THE FRAGMENTER",
-    "title": "FAST ACCESS",
+    "title": "ACESSO RÁPIDO",
     "intro": "Os processos perderam acesso rápido às instruções e aos dados de que precisam. O armazenamento secundário continua disponível, mas não substitui a RAM na execução normal.",
     "boss_action": "THE FRAGMENTER tenta forçar a CPU a buscar tudo diretamente no SSD.",
     "situation": "Restaure o motivo pelo qual o SO e os programas ativos são carregados na RAM.",
@@ -686,7 +686,7 @@
   {
     "id": 19,
     "boss": "THE FRAGMENTER",
-    "title": "MEMORY LAYOUT",
+    "title": "MAPA DE MEMÓRIA",
     "intro": "O mapa de memória foi corrompido. O núcleo e os processos de usuário precisam voltar a ocupar regiões gerenciadas e protegidas.",
     "boss_action": "THE FRAGMENTER tenta colocar todos os dados em um único endereço compartilhado.",
     "situation": "Reconstrua a organização básica da RAM durante a execução.",
@@ -724,7 +724,7 @@
   {
     "id": 20,
     "boss": "THE FRAGMENTER",
-    "title": "DYNAMIC ALLOCATION",
+    "title": "ALOCAÇÃO DINÂMICA",
     "intro": "Os programas solicitam quantidades diferentes de memória. Algumas regiões ficam insuficientes, enquanto outras poderiam ser liberadas para novos processos.",
     "boss_action": "THE FRAGMENTER tenta impor uma divisão fixa, sem considerar as necessidades de cada programa.",
     "situation": "Escolha uma estratégia que lide com demandas variáveis e preserve a proteção da memória.",
@@ -762,7 +762,7 @@
   {
     "id": 21,
     "boss": "THE FRAGMENTER",
-    "title": "PARTITION RECOVERY",
+    "title": "RECUPERAÇÃO DE PARTIÇÃO",
     "intro": "O núcleo precisa de uma região reservada, enquanto processos entram e saem da memória durante a operação.",
     "boss_action": "THE FRAGMENTER tenta apagar a divisão existente sempre que um processo termina.",
     "situation": "Defina quando reservar memória para o núcleo e como administrar a memória dos processos.",
@@ -800,7 +800,7 @@
   {
     "id": 22,
     "boss": "THE FRAGMENTER",
-    "title": "SECONDARY STORAGE MAP",
+    "title": "MAPA DO ARMAZENAMENTO SECUNDÁRIO",
     "intro": "Além da RAM, o sistema precisa organizar outro meio de armazenamento. O terminal mostra arquivos distribuídos em blocos.",
     "boss_action": "THE FRAGMENTER tenta tratar esse dispositivo como se fosse memória principal.",
     "situation": "Identifique o armazenamento que o sistema de arquivos organiza em arquivos e blocos.",
@@ -838,7 +838,7 @@
   {
     "id": 23,
     "boss": "ARCHIVIST",
-    "title": "CONTIGUOUS RECOVERY",
+    "title": "RECUPERAÇÃO CONTÍGUA",
     "intro": "Um arquivo foi armazenado em blocos consecutivos. O registro preservado contém o endereço inicial e o tamanho do arquivo.",
     "boss_action": "ARCHIVIST bloqueia a leitura até que você identifique a estratégia de alocação usada.",
     "situation": "Recupere o arquivo utilizando a informação de localização disponível.",
@@ -876,7 +876,7 @@
   {
     "id": 24,
     "boss": "ARCHIVIST",
-    "title": "CHAIN RECOVERY",
+    "title": "RECUPERAÇÃO ENCADEADA",
     "intro": "Os blocos de um arquivo estão espalhados pelo disco. Cada bloco contém a referência para o próximo.",
     "boss_action": "ARCHIVIST oculta a sequência e exige que você reconstrua o encadeamento.",
     "situation": "Siga a estrutura que permite percorrer os blocos sem exigir posições consecutivas.",
@@ -914,7 +914,7 @@
   {
     "id": 25,
     "boss": "ARCHIVIST",
-    "title": "INDEX RECOVERY",
+    "title": "RECUPERAÇÃO POR ÍNDICE",
     "intro": "O arquivo está distribuído em diferentes blocos. Uma estrutura separada mantém os endereços necessários para encontrá-los, possivelmente em vários níveis.",
     "boss_action": "ARCHIVIST protege a estrutura de referência e tenta fazer você percorrer os blocos como se fossem consecutivos.",
     "situation": "Identifique o método que utiliza uma estrutura de índices para localizar os blocos.",

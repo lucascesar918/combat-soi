@@ -3,20 +3,25 @@ extends Control
 enum BattleState {
 	WAITING_FOR_INTERVENTION,
 	RESOLVING_PLAYER_ATTACK,
+	SHOWING_FEEDBACK,
 	ENEMY_TURN,
+	SHOWING_DICE_ROLL,
 	BATTLE_WON,
 	BATTLE_LOST
 }
 
 const ENCOUNTERS_PATH := "res://data/questions.json"
 const RESULT_DISPLAY_SECONDS := 10.0
+const HUB_SCENE_PATH := "res://scenes/hub.tscn"
+const ENDING_SCENE_PATH := "res://scenes/ending.tscn"
+const BossHitAnimation = preload("res://scripts/boss_hit_animation.gd")
 
 @export var player_name := "Aventureiro"
 @export_range(1, 1000, 1) var player_max_hp := 100
 @export_range(1, 100, 1) var boss_hp_per_question := 10
 @export_range(0, 100, 1) var correct_answer_damage := 10
 @export_range(0, 100, 1) var incorrect_answer_damage := 5
-@export var enemy_name := "Guardiao de Pedra"
+@export var enemy_name := "Guardião de Pedra"
 @export_range(0, 100, 1) var enemy_attack_damage := 5
 
 var player_hp: int
@@ -30,6 +35,11 @@ var encounters: Array = []
 var encounter_cursor := 0
 var current_encounter: Dictionary = {}
 var return_started := false
+var dice_resolution_started := false
+var selected_intervention_index := -1
+var selected_button_style: StyleBoxFlat
+var normal_button_styles: Array[StyleBox] = []
+var boss_hit_animation: BossHitAnimation
 var health_tween: Tween
 
 var enemy_hp_bar: ProgressBar
@@ -53,12 +63,16 @@ var achievement_notification: PanelContainer
 var achievement_title_text: Label
 var achievement_name_text: Label
 var achievement_description_text: Label
+var dice_overlay: PanelContainer
+var dice_face_text: Label
+var dice_result_text: Label
 var interventions_grid: GridContainer
 var intervention_buttons: Array[Button] = []
 var feedback_skip_requested := false
 
 
 func _ready() -> void:
+	_configure_input_actions()
 	player_hp = player_max_hp
 	var progression := get_node("/root/GameProgress")
 	enemy_max_hp = int(
@@ -67,6 +81,12 @@ func _ready() -> void:
 	enemy_hp = enemy_max_hp
 	get_window().min_size = Vector2i(960, 700)
 	_build_interface()
+	_set_battle_state(BattleState.RESOLVING_PLAYER_ATTACK)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	boss_hit_animation = BossHitAnimation.new()
+	boss_hit_animation.configure(enemy_sprite)
 	get_viewport().size_changed.connect(_update_intervention_columns)
 	_update_intervention_columns()
 	_update_health_bars()
@@ -82,6 +102,30 @@ func _ready() -> void:
 	_show_next_encounter()
 	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
 	status_text.text = "Selecione uma intervenção."
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+
+	for answer_index in range(4):
+		if event.is_action_pressed("battle_answer_%d" % (answer_index + 1)):
+			if battle_state == BattleState.WAITING_FOR_INTERVENTION:
+				_select_intervention(answer_index)
+			get_viewport().set_input_as_handled()
+			return
+
+	if not event.is_action_pressed("battle_confirm"):
+		return
+	match battle_state:
+		BattleState.WAITING_FOR_INTERVENTION:
+			if selected_intervention_index >= 0:
+				_on_intervention_selected(selected_intervention_index)
+		BattleState.SHOWING_FEEDBACK:
+			_skip_feedback()
+		BattleState.BATTLE_WON, BattleState.BATTLE_LOST:
+			_return_to_hub()
+	get_viewport().set_input_as_handled()
 
 
 func _build_interface() -> void:
@@ -141,7 +185,7 @@ func _build_interface() -> void:
 	var enemy_health_row := HBoxContainer.new()
 	enemy_health_row.add_theme_constant_override("separation", 10)
 	boss_details.add_child(enemy_health_row)
-	enemy_hp_label = _make_label("BOSS INTEGRITY", 11)
+	enemy_hp_label = _make_label("INTEGRIDADE DO CHEFE", 11)
 	enemy_hp_label.add_theme_color_override("font_color", Color("#D65B45"))
 	enemy_health_row.add_child(enemy_hp_label)
 	enemy_hp_bar = _make_progress_bar(Color("#D65B45"))
@@ -168,7 +212,7 @@ func _build_interface() -> void:
 
 	var player_label := _make_label(player_name, 17)
 	player_details.add_child(player_label)
-	player_hp_label = _make_label("PLAYER HP", 11)
+	player_hp_label = _make_label("HP DO JOGADOR", 11)
 	player_hp_label.add_theme_color_override("font_color", Color("#83B692"))
 	player_details.add_child(player_hp_label)
 	var player_health_row := HBoxContainer.new()
@@ -267,15 +311,26 @@ func _build_interface() -> void:
 		var intervention_button := Button.new()
 		intervention_button.custom_minimum_size = Vector2(0, 76)
 		intervention_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		intervention_button.focus_mode = Control.FOCUS_NONE
 		intervention_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intervention_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		intervention_button.add_theme_font_size_override("font_size", 15)
-		intervention_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
+		var normal_style := _make_button_style(Color("#344B59"))
+		normal_button_styles.append(normal_style)
+		intervention_button.add_theme_stylebox_override("normal", normal_style)
 		intervention_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
 		intervention_button.add_theme_stylebox_override("disabled", _make_button_style(Color("#243442")))
+		intervention_button.add_theme_stylebox_override(
+			"focus",
+			_make_button_style(Color("#83B692"))
+		)
 		intervention_button.pressed.connect(_on_intervention_selected.bind(intervention_index))
 		intervention_buttons.append(intervention_button)
 		interventions_grid.add_child(intervention_button)
+
+	selected_button_style = _make_button_style(Color("#355E4A"))
+	selected_button_style.border_color = Color("#83B692")
+	selected_button_style.set_border_width_all(3)
 
 	var feedback_panel := PanelContainer.new()
 	feedback_panel.custom_minimum_size.y = 112
@@ -306,8 +361,8 @@ func _build_interface() -> void:
 
 	skip_feedback_button = Button.new()
 	skip_feedback_button.text = "..."
-	skip_feedback_button.tooltip_text = "Pular espera do resultado"
-	skip_feedback_button.custom_minimum_size = Vector2(56, 56)
+	skip_feedback_button.tooltip_text = "Pressione Enter ou clique para continuar"
+	skip_feedback_button.custom_minimum_size = Vector2(116, 56)
 	skip_feedback_button.add_theme_font_size_override("font_size", 20)
 	skip_feedback_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
 	skip_feedback_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
@@ -317,7 +372,7 @@ func _build_interface() -> void:
 	feedback_content.add_child(skip_feedback_button)
 
 	return_button = Button.new()
-	return_button.text = "RETURN TO HUB"
+	return_button.text = "VOLTAR AO HUB"
 	return_button.custom_minimum_size = Vector2(138, 56)
 	return_button.visible = false
 	return_button.add_theme_font_size_override("font_size", 13)
@@ -325,6 +380,30 @@ func _build_interface() -> void:
 	return_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
 	return_button.pressed.connect(_return_to_hub)
 	feedback_content.add_child(return_button)
+
+	dice_overlay = PanelContainer.new()
+	dice_overlay.anchor_left = 0.5
+	dice_overlay.anchor_top = 0.5
+	dice_overlay.anchor_right = 0.5
+	dice_overlay.anchor_bottom = 0.5
+	dice_overlay.offset_left = -230
+	dice_overlay.offset_top = -170
+	dice_overlay.offset_right = 230
+	dice_overlay.offset_bottom = 170
+	dice_overlay.visible = false
+	dice_overlay.z_index = 5
+	dice_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color("#182630")))
+	var dice_content := VBoxContainer.new()
+	dice_content.add_theme_constant_override("separation", 14)
+	dice_overlay.add_child(dice_content)
+	dice_content.add_child(_make_label("ÚLTIMA CHANCE // D20", 18, true))
+	dice_face_text = _make_label("◇ 20 ◇", 64, true)
+	dice_face_text.add_theme_color_override("font_color", Color("#D7A84B"))
+	dice_content.add_child(dice_face_text)
+	dice_result_text = _make_label("", 16, true)
+	dice_result_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dice_content.add_child(dice_result_text)
+	add_child(dice_overlay)
 
 	achievement_notification = PanelContainer.new()
 	achievement_notification.anchor_left = 0.25
@@ -339,7 +418,7 @@ func _build_interface() -> void:
 	var achievement_content := VBoxContainer.new()
 	achievement_content.add_theme_constant_override("separation", 3)
 	achievement_notification.add_child(achievement_content)
-	achievement_title_text = _make_label("★ ACHIEVEMENT UNLOCKED ★", 14)
+	achievement_title_text = _make_label("★ CONQUISTA DESBLOQUEADA ★", 14)
 	achievement_title_text.add_theme_color_override("font_color", Color("#D7A84B"))
 	achievement_title_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	achievement_content.add_child(achievement_title_text)
@@ -361,13 +440,18 @@ func _update_intervention_columns() -> void:
 func _load_encounters() -> bool:
 	var file := FileAccess.open(ENCOUNTERS_PATH, FileAccess.READ)
 	if file == null:
-		push_error("Falha ao abrir %s (codigo %d)." % [ENCOUNTERS_PATH, FileAccess.get_open_error()])
+		push_error(
+			"Falha ao abrir %s (codigo %d)." % [ENCOUNTERS_PATH, FileAccess.get_open_error()]
+		)
 		return false
 
 	var json := JSON.new()
 	var parse_result := json.parse(file.get_as_text())
 	if parse_result != OK:
-		push_error("JSON invalido em %s, linha %d: %s" % [ENCOUNTERS_PATH, json.get_error_line(), json.get_error_message()])
+		push_error(
+			"JSON invalido em %s, linha %d: %s"
+			% [ENCOUNTERS_PATH, json.get_error_line(), json.get_error_message()]
+		)
 		return false
 
 	var parsed: Variant = json.data
@@ -379,7 +463,19 @@ func _load_encounters() -> bool:
 		if typeof(item) != TYPE_DICTIONARY:
 			push_error("Cada encontro deve ser um objeto JSON.")
 			return false
-		var required_fields := ["id", "boss", "title", "intro", "boss_action", "situation", "choices", "correct_choice", "explanation", "concept", "outcome"]
+		var required_fields := [
+			"id",
+			"boss",
+			"title",
+			"intro",
+			"boss_action",
+			"situation",
+			"choices",
+			"correct_choice",
+			"explanation",
+			"concept",
+			"outcome"
+		]
 		for required_field in required_fields:
 			if not item.has(required_field):
 				push_error("Encontro sem campo obrigatorio '%s'." % required_field)
@@ -412,7 +508,10 @@ func _load_encounters() -> bool:
 			push_error("O campo outcome deve ser um objeto JSON.")
 			return false
 		for outcome_key in ["correct", "incorrect"]:
-			if not item["outcome"].has(outcome_key) or typeof(item["outcome"][outcome_key]) != TYPE_STRING:
+			if (
+				not item["outcome"].has(outcome_key)
+				or typeof(item["outcome"][outcome_key]) != TYPE_STRING
+			):
 				push_error("O outcome deve conter texto 'correct' e 'incorrect'.")
 				return false
 
@@ -433,12 +532,17 @@ func _load_encounters() -> bool:
 			push_error("Id de encontro duplicado: %d." % encounter_id)
 			return false
 		seen_ids[encounter_id] = true
-		var expected_boss := str(progression.call("get_expected_boss_for_question", encounter_id))
+		var expected_boss := str(
+			progression.call("get_expected_boss_for_question", encounter_id)
+		)
 		if expected_boss.is_empty():
 			push_error("Nao ha um boss configurado para a pergunta %d." % encounter_id)
 			return false
 		if item["boss"] != expected_boss:
-			push_error("Boss inesperado no encontro %d: esperado %s, recebido %s." % [encounter_id, expected_boss, item["boss"]])
+			push_error(
+				"Boss inesperado no encontro %d: esperado %s, recebido %s."
+				% [encounter_id, expected_boss, item["boss"]]
+			)
 			return false
 
 	var active_boss := str(progression.get("active_boss"))
@@ -465,6 +569,8 @@ func _show_next_encounter() -> void:
 	if encounter_cursor >= encounters.size():
 		return
 
+	selected_intervention_index = -1
+	_update_intervention_selection()
 	current_encounter = encounters[encounter_cursor]
 	encounter_cursor += 1
 
@@ -472,7 +578,7 @@ func _show_next_encounter() -> void:
 	enemy_name = next_enemy_name
 	enemy_name_text.text = enemy_name
 	_update_enemy_sprite(enemy_name)
-	encounter_title_text.text = "%s  |  ENCONTRO %02d / %02d  |  QUESTAO %02d" % [
+	encounter_title_text.text = "%s  |  ENCONTRO %02d / %02d  |  QUESTÃO %02d" % [
 		str(current_encounter["title"]),
 		encounter_cursor,
 		encounters.size(),
@@ -482,9 +588,9 @@ func _show_next_encounter() -> void:
 	boss_action_text.text = str(current_encounter["boss_action"])
 	situation_text.text = str(current_encounter["situation"])
 	status_text.text = (
-		"ALVO CRITICAMENTE ENFRAQUECIDO. Complete as intervencoes restantes."
+		"ALVO CRITICAMENTE ENFRAQUECIDO. Continue as intervenções."
 		if enemy_hp <= 0
-		else "Aguardando intervencao."
+		else "Aguardando intervenção."
 	)
 	concept_text.text = ""
 	feedback_mark.text = "..."
@@ -493,7 +599,7 @@ func _show_next_encounter() -> void:
 	skip_feedback_button.disabled = true
 
 	for intervention_index in range(intervention_buttons.size()):
-		intervention_buttons[intervention_index].text = "[%02d]  %s" % [
+		intervention_buttons[intervention_index].text = "[%d]  %s" % [
 			intervention_index + 1,
 			str(current_encounter["choices"][intervention_index])
 		]
@@ -504,22 +610,33 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	if battle_state != BattleState.WAITING_FOR_INTERVENTION:
 		return
 	if intervention_index < 0 or intervention_index >= intervention_buttons.size():
-		push_error("Selected intervention index is outside the validated choice range.")
+		push_error("A intervenção selecionada está fora do intervalo validado.")
 		return
 
 	_set_battle_state(BattleState.RESOLVING_PLAYER_ATTACK)
+	selected_intervention_index = -1
+	_update_intervention_selection()
 	questions_answered += 1
 	var correct := intervention_index == int(current_encounter["correct_choice"])
 	if correct:
 		correct_answers += 1
 	else:
 		incorrect_answers += 1
+	get_node("/root/GameProgress").call("record_question_answer", correct)
 	var damage := correct_answer_damage if correct else incorrect_answer_damage
 	enemy_hp = clampi(enemy_hp - damage, 0, enemy_max_hp)
 	_update_health_bars()
+	if correct:
+		await boss_hit_animation.play()
+	if not is_inside_tree():
+		return
 
 	var result_heading := "ACERTO" if correct else "FALHA"
-	var outcome_text := str(current_encounter["outcome"]["correct"]) if correct else str(current_encounter["outcome"]["incorrect"])
+	var outcome_text := (
+		str(current_encounter["outcome"]["correct"])
+		if correct
+		else str(current_encounter["outcome"]["incorrect"])
+	)
 	status_text.text = "%s  |  %d de dano\n%s\n%s" % [
 		result_heading,
 		damage,
@@ -528,20 +645,21 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	]
 	concept_text.text = "CONCEITO DO SISTEMA // " + str(current_encounter["concept"])
 	feedback_mark.text = "OK" if correct else "!!"
-	feedback_mark.add_theme_color_override("font_color", Color("#83B692") if correct else Color("#D65B45"))
+	feedback_mark.add_theme_color_override(
+		"font_color",
+		Color("#83B692") if correct else Color("#D65B45")
+	)
 
 	await _wait_for_feedback()
-	if _is_battle_over():
-		return
 
 	if not correct:
 		_set_battle_state(BattleState.ENEMY_TURN)
-		status_text.text += "\n\n%s contra-ataca e causa %d de dano." % [enemy_name, enemy_attack_damage]
+		status_text.text += (
+			"\n\n%s contra-ataca e causa %d de dano." % [enemy_name, enemy_attack_damage]
+		)
 		feedback_mark.text = "!!"
 		feedback_mark.add_theme_color_override("font_color", Color("#D65B45"))
 		await get_tree().create_timer(0.45).timeout
-		if _is_battle_over():
-			return
 		player_hp = clampi(player_hp - enemy_attack_damage, 0, player_max_hp)
 		_update_health_bars()
 		status_text.text += "\nDano recebido: %d. HP: %d / %d." % [
@@ -550,32 +668,93 @@ func _on_intervention_selected(intervention_index: int) -> void:
 			player_max_hp
 		]
 		if player_hp <= 0:
-			await _finish_battle(false)
+			_finish_battle(false)
 			return
 
 	if questions_answered >= encounters.size():
-		await _finish_battle(true)
+		if correct_answers == encounters.size():
+			_finish_battle(true)
+		else:
+			var progression := get_node("/root/GameProgress")
+			var minimum_correct := int(
+				progression.call("minimum_correct_for_dice", encounters.size())
+			)
+			if correct_answers >= minimum_correct:
+				await _run_final_dice_roll()
+			else:
+				_finish_battle(false)
 		return
 
 	if enemy_hp <= 0:
-		status_text.text += "\n\nALVO CRITICAMENTE ENFRAQUECIDO. As intervencoes devem continuar."
+		status_text.text += "\n\nALVO CRITICAMENTE ENFRAQUECIDO. Continue as intervenções."
 	_show_next_encounter()
 	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
 
 
-func _finish_battle(victory: bool) -> void:
+func _run_final_dice_roll() -> void:
+	if dice_resolution_started or _is_battle_over():
+		return
+	dice_resolution_started = true
+	_set_battle_state(BattleState.SHOWING_DICE_ROLL)
+	var progression := get_node("/root/GameProgress")
+	var required_roll := int(
+		progression.call("required_dice_roll", incorrect_answers, encounters.size())
+	)
+	var dice_result := int(progression.call("roll_d20"))
+	dice_overlay.visible = true
+	dice_result_text.text = (
+		"%s está enfraquecido, mas ainda resiste.\n"
+		+ "A rolagem decide se você consegue concluir a restauração."
+	) % enemy_name
+	for step in range(12):
+		dice_face_text.text = "◇ %02d ◇" % (((dice_result + step * 7 - 1) % 20) + 1)
+		var spin := create_tween()
+		spin.tween_property(
+			dice_face_text,
+			"rotation",
+			dice_face_text.rotation + PI * 0.5,
+			0.07
+		)
+		await spin.finished
+	if not is_inside_tree():
+		return
+	dice_face_text.rotation = 0.0
+	dice_face_text.text = "◇ %02d ◇" % dice_result
+	var succeeded := dice_result >= required_roll
+	dice_result_text.text = (
+		"Resultado: %d  |  Necessário: %d\n%s"
+		% [
+			dice_result,
+			required_roll,
+			"Você supera a resistência do chefe!"
+			if succeeded
+			else "O chefe resistiu. A rolagem não foi suficiente."
+		]
+	)
+	dice_result_text.add_theme_color_override(
+		"font_color",
+		Color("#83B692") if succeeded else Color("#D65B45")
+	)
+	await get_tree().create_timer(1.35).timeout
+	if not is_inside_tree():
+		return
+	dice_overlay.visible = false
+	_finish_battle(succeeded, dice_result, required_roll)
+
+
+func _finish_battle(victory: bool, dice_result := 0, required_roll := 0) -> void:
 	if _is_battle_over():
 		return
 
 	var progression := get_node("/root/GameProgress")
+	var perfect := victory and correct_answers == encounters.size()
 	if victory:
 		_set_battle_state(BattleState.BATTLE_WON)
-		var perfect := correct_answers == encounters.size()
-		if not progression.call("complete_active_boss", perfect):
-			push_error("Nao foi possivel registrar a conclusao do boss atual.")
+		if not progression.call("record_battle_result", true, perfect):
+			push_error("Não foi possível registrar a conclusão do chefe atual.")
 		var boss_info: Dictionary = progression.call("get_boss_info", enemy_name)
 		status_text.text = (
-			"VITORIA! %s perdeu o controle do subsistema apos a intervencao final.\n"
+			"VITÓRIA! %s perdeu o controle do subsistema após a intervenção final.\n"
 			+ "SUBSISTEMA RESTAURADO: %s\n"
 			+ "DESEMPENHO: %d/%d corretas, %d incorretas."
 		) % [
@@ -592,21 +771,42 @@ func _finish_battle(victory: bool) -> void:
 			achievement_name_text.text = str(achievement.get("name", ""))
 			achievement_description_text.text = str(achievement.get("description", ""))
 			achievement_notification.visible = true
+		if dice_result > 0:
+			status_text.text += "\nROLAGEM FINAL: %d (necessário: %d)." % [
+				dice_result,
+				required_roll
+			]
 	else:
 		_set_battle_state(BattleState.BATTLE_LOST)
-		progression.call("clear_active_boss")
+		if not progression.call("record_battle_result", false, false):
+			push_error("Não foi possível registrar a derrota do chefe atual.")
 		status_text.text = (
 			"DERROTA. %s manteve o controle do subsistema.\n"
-			+ "DESEMPENHO: %d/%d corretas, %d incorretas.\n"
-			+ "O boss continua disponivel para uma nova tentativa."
+			+ "DESEMPENHO: %d/%d corretas, %d incorretas."
 		) % [enemy_name, correct_answers, encounters.size(), incorrect_answers]
+		if dice_result > 0:
+			status_text.text += "\nROLAGEM FINAL: %d (necessário: %d)." % [
+				dice_result,
+				required_roll
+			]
+		elif questions_answered >= encounters.size():
+			var minimum_correct := int(
+				progression.call("minimum_correct_for_dice", encounters.size())
+			)
+			status_text.text += (
+				"\nMínimo para a rolagem final: %d acertos. Tente novamente no totem."
+				% minimum_correct
+			)
 		feedback_mark.text = "!!"
 		feedback_mark.add_theme_color_override("font_color", Color("#D65B45"))
 
 	concept_text.text = ""
 	return_button.visible = true
-	await _wait_for_feedback()
-	_return_to_hub()
+	return_button.text = (
+		"INICIAR RESTAURAÇÃO"
+		if victory and progression.call("can_trigger_ending")
+		else "VOLTAR AO HUB"
+	)
 
 
 func _is_battle_over() -> bool:
@@ -614,9 +814,10 @@ func _is_battle_over() -> bool:
 
 
 func _wait_for_feedback() -> void:
+	_set_battle_state(BattleState.SHOWING_FEEDBACK)
 	feedback_skip_requested = false
 	skip_feedback_button.disabled = false
-	skip_feedback_button.text = ">>"
+	skip_feedback_button.text = "CONTINUAR"
 
 	await get_tree().process_frame
 
@@ -633,6 +834,8 @@ func _wait_for_feedback() -> void:
 
 
 func _skip_feedback() -> void:
+	if battle_state != BattleState.SHOWING_FEEDBACK:
+		return
 	feedback_skip_requested = true
 	skip_feedback_button.disabled = true
 
@@ -650,13 +853,66 @@ func _update_enemy_sprite(boss_name: String) -> void:
 	enemy_sprite.texture = texture
 
 
+func _select_intervention(intervention_index: int) -> void:
+	if battle_state != BattleState.WAITING_FOR_INTERVENTION:
+		return
+	if intervention_index < 0 or intervention_index >= intervention_buttons.size():
+		return
+	selected_intervention_index = intervention_index
+	_update_intervention_selection()
+
+
+func _update_intervention_selection() -> void:
+	for index in range(intervention_buttons.size()):
+		intervention_buttons[index].modulate = (
+			Color("#C0E8CC") if index == selected_intervention_index else Color.WHITE
+		)
+		intervention_buttons[index].add_theme_stylebox_override(
+			"normal",
+			selected_button_style if index == selected_intervention_index else normal_button_styles[index]
+		)
+
+
+func _configure_input_actions() -> void:
+	for answer_index in range(4):
+		var key_code := KEY_1 + answer_index
+		var keypad_key_code := KEY_KP_1 + answer_index
+		_add_key_action("battle_answer_%d" % (answer_index + 1), [key_code, keypad_key_code])
+	_add_key_action("battle_confirm", [KEY_ENTER, KEY_KP_ENTER])
+
+
+func _add_key_action(action_name: String, key_codes: Array[int]) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for key_code in key_codes:
+		var event := InputEventKey.new()
+		event.keycode = key_code
+		event.physical_keycode = key_code
+		if not InputMap.action_has_event(action_name, event):
+			InputMap.action_add_event(action_name, event)
+
+
 func _return_to_hub() -> void:
 	if return_started:
 		return
-	return_started = true
-	var error := get_tree().change_scene_to_file("res://scenes/hub.tscn")
+	if not _is_battle_over():
+		return
+	var progression := get_node("/root/GameProgress")
+	if not str(progression.get("active_boss")).is_empty():
+		progression.call("clear_active_boss")
+	var destination := (
+		ENDING_SCENE_PATH
+		if battle_state == BattleState.BATTLE_WON and progression.call("can_trigger_ending")
+		else HUB_SCENE_PATH
+	)
+	if not ResourceLoader.exists(destination):
+		push_error("A cena de destino não existe: %s." % destination)
+		return
+	var error := get_tree().change_scene_to_file(destination)
 	if error != OK:
-		push_error("Falha ao retornar ao hub (codigo %d)." % error)
+		push_error("Falha ao carregar %s (código %d)." % [destination, error])
+		return
+	return_started = true
 
 
 func _set_battle_state(next_state: BattleState) -> void:
@@ -664,6 +920,8 @@ func _set_battle_state(next_state: BattleState) -> void:
 	var can_intervene := battle_state == BattleState.WAITING_FOR_INTERVENTION
 	for intervention_button in intervention_buttons:
 		intervention_button.disabled = not can_intervene
+	skip_feedback_button.disabled = battle_state != BattleState.SHOWING_FEEDBACK
+	return_button.disabled = not _is_battle_over()
 
 
 func _update_health_bars() -> void:
@@ -676,9 +934,9 @@ func _update_health_bars() -> void:
 		health_tween.tween_property(enemy_hp_bar, "value", enemy_hp, 0.35)
 		health_tween.tween_property(player_hp_bar, "value", player_hp, 0.35)
 		enemy_hp_label.text = (
-			"CRITICALLY WEAKENED / STILL ACTIVE"
+			"CRITICAMENTE ENFRAQUECIDO / ATIVO"
 			if enemy_hp <= 0
-			else "BOSS INTEGRITY"
+			else "INTEGRIDADE DO CHEFE"
 		)
 		enemy_hp_label.add_theme_color_override(
 			"font_color",

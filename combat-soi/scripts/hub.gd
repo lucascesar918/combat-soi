@@ -215,7 +215,7 @@ func _refresh_totem_states() -> void:
 	var completed_count := completed.size()
 	var unlocked_achievements: Array = progression.get("unlocked_achievements")
 	var perfect_count: int = unlocked_achievements.size()
-	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d   |   PERFEITOS  %d" % [
+	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d   |   VITÓRIAS PERFEITAS  %d" % [
 		completed_count,
 		totems.size(),
 		perfect_count
