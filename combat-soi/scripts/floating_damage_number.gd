@@ -17,7 +17,8 @@ static func spawn(parent: Control, target: Control, amount: int, tint: Color, pr
 	label.z_index = 20
 	parent.add_child(label)
 	var center := target.get_global_rect().get_center()
-	label.position = parent.to_local(center) - label.custom_minimum_size * 0.5
+	var parent_transform := parent.get_global_transform_with_canvas().affine_inverse()
+	label.position = parent_transform * center - label.custom_minimum_size * 0.5
 
 	var float_tween := label.create_tween().set_parallel()
 	(
