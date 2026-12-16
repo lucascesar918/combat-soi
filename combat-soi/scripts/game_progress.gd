@@ -40,27 +40,32 @@ const BOSS_INFO := {
 	}
 }
 const ACHIEVEMENTS := {
-	"IRONCLAD": {
+	"IRONCLAD":
+	{
 		"id": "ironclad_perfect",
 		"name": "HARDWARE SEM FALHAS",
 		"description": "Derrote IRONCLAD acertando todas as questões."
 	},
-	"OVERSEER": {
+	"OVERSEER":
+	{
 		"id": "overseer_perfect",
 		"name": "ESCALONAMENTO PERFEITO",
 		"description": "Derrote OVERSEER acertando todas as questões."
 	},
-	"THE FRAGMENTER": {
+	"THE FRAGMENTER":
+	{
 		"id": "fragmenter_perfect",
 		"name": "INTEGRIDADE DA MEMÓRIA",
 		"description": "Derrote THE FRAGMENTER acertando todas as questões."
 	},
-	"ARCHIVIST": {
+	"ARCHIVIST":
+	{
 		"id": "archivist_perfect",
 		"name": "NENHUM DADO PERDIDO",
 		"description": "Derrote ARCHIVIST acertando todas as questões."
 	},
-	"NULL": {
+	"NULL":
+	{
 		"id": "null_perfect",
 		"name": "SISTEMA SEM CORRUPÇÃO",
 		"description": "Derrote NULL acertando todas as questões."
@@ -103,11 +108,7 @@ func required_dice_roll(incorrect_answers: int, total_questions: int) -> int:
 		push_error("A rolagem de dados exige pelo menos uma questão.")
 		return DICE_SIDES
 	var error_ratio := clampf(float(incorrect_answers) / total_questions, 0.0, 1.0)
-	return clampi(
-		DICE_BASE_REQUIRED_ROLL + ceili(error_ratio * DICE_ERROR_WEIGHT),
-		1,
-		DICE_SIDES
-	)
+	return clampi(DICE_BASE_REQUIRED_ROLL + ceili(error_ratio * DICE_ERROR_WEIGHT), 1, DICE_SIDES)
 
 
 func can_trigger_ending() -> bool:
@@ -131,7 +132,8 @@ func get_ending_statistics() -> Dictionary:
 		"bosses_required": REQUIRED_BOSSES.size(),
 		"questions_answered": total_questions_answered,
 		"correct_answers": total_correct_answers,
-		"accuracy": (
+		"accuracy":
+		(
 			100.0 * total_correct_answers / total_questions_answered
 			if total_questions_answered > 0
 			else 0.0
@@ -258,8 +260,10 @@ func _load_progress() -> void:
 	var json := JSON.new()
 	if json.parse(file.get_as_text()) != OK:
 		push_error(
-			"Arquivo de progresso invalido na linha %d: %s"
-			% [json.get_error_line(), json.get_error_message()]
+			(
+				"Arquivo de progresso invalido na linha %d: %s"
+				% [json.get_error_line(), json.get_error_message()]
+			)
 		)
 		save_data_writable = false
 		return
@@ -294,12 +298,10 @@ func _load_progress() -> void:
 
 	total_questions_answered = _read_nonnegative_stat(saved, "total_questions_answered")
 	total_correct_answers = mini(
-		_read_nonnegative_stat(saved, "total_correct_answers"),
-		total_questions_answered
+		_read_nonnegative_stat(saved, "total_correct_answers"), total_questions_answered
 	)
 	perfect_victories = mini(
-		_read_nonnegative_stat(saved, "perfect_victories"),
-		completed_bosses.size()
+		_read_nonnegative_stat(saved, "perfect_victories"), completed_bosses.size()
 	)
 
 
@@ -330,10 +332,20 @@ func _save_progress() -> void:
 func _read_nonnegative_stat(saved: Dictionary, key: String) -> int:
 	if not saved.has(key):
 		return 0
-	if typeof(saved[key]) != TYPE_INT or int(saved[key]) < 0:
-		push_error("Estatística '%s' inválida no arquivo de progresso." % key)
-		return 0
-	return int(saved[key])
+	var value: Variant = saved[key]
+	if typeof(value) == TYPE_INT and int(value) >= 0:
+		return int(value)
+	if typeof(value) == TYPE_FLOAT:
+		var numeric_value := float(value)
+		if (
+			is_finite(numeric_value)
+			and numeric_value >= 0.0
+			and numeric_value <= 9007199254740991.0
+			and floor(numeric_value) == numeric_value
+		):
+			return int(numeric_value)
+	push_error("Estatística '%s' inválida no arquivo de progresso." % key)
+	return 0
 
 
 func _is_known_achievement(achievement_id: String) -> bool:
