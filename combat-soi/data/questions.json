@@ -30,12 +30,12 @@
     ],
     "source_correct_answer": 1,
     "choices": [
-      "Examinar a documentação técnica e identificar a arquitetura e os componentes do sistema.",
+      "Examinar a documentação técnica e identificar a arquitetura e os componentes do sistema",
       "Começar escolhendo a linguagem de programação, sem levantar os requisitos do equipamento.",
       "Dimensionar apenas o disco rígido e ignorar os demais componentes.",
       "Definir primeiro a aparência da tela de inicialização."
     ],
-    "correct_choice": 1
+    "correct_choice": 0
   },
   {
     "id": 2,
@@ -68,7 +68,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Mapear processador, memória principal, armazenamento secundário e dispositivos de entrada e saída.",
+      "Mapear processador, memória principal, armazenamento secundário e dispositivos de entrada e saída",
       "Mapear monitor, teclado, gabinete e sistema operacional como os quatro recursos fundamentais.",
       "Inventariar aplicativos, arquivos, pastas e usuários como componentes físicos.",
       "Considerar processador, navegador, editor de texto e impressora como os quatro recursos."
@@ -108,7 +108,7 @@
     "choices": [
       "Registrar o braço como dispositivo de entrada, pois seus movimentos chegam ao processador.",
       "Classificá-lo como armazenamento secundário, pois recebe comandos.",
-      "Classificá-lo como dispositivo de saída: recebe comandos e executa movimentos físicos.",
+      "Classificá-lo como dispositivo de saída: recebe comandos e executa movimentos físicos",
       "Registrá-lo como memória principal, pois participa do funcionamento da instalação."
     ],
     "correct_choice": 2
@@ -146,10 +146,10 @@
     "choices": [
       "Remover o sistema operacional e permitir que cada aplicação controle diretamente os circuitos.",
       "Usar o SO apenas para exibir uma interface gráfica.",
-      "Fazer o SO gerenciar os recursos de hardware e oferecer serviços aos programas de usuário.",
+      "Fazer o SO gerenciar os recursos de hardware e oferecer serviços aos programas de usuário",
       "Substituir os componentes físicos pelo sistema operacional."
     ],
-    "correct_choice": 3
+    "correct_choice": 2
   },
   {
     "id": 5,
@@ -183,7 +183,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Priorizar compilação de programas e fabricação de dispositivos.",
-      "Restaurar o gerenciamento dos recursos e a abstração do hardware por meio da máquina estendida.",
+      "Restaurar o gerenciamento dos recursos e a abstração do hardware por meio da máquina estendida",
       "Usar o SO para armazenar dados permanentemente e fornecer energia ao processador.",
       "Fazer o SO criar programas e substituir a memória RAM."
     ],
@@ -220,7 +220,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Inventariar o hardware e levantar os requisitos dos programas antes de definir o projeto.",
+      "Inventariar o hardware e levantar os requisitos dos programas antes de definir o projeto",
       "Implementar o escalonador antes de conhecer o processador.",
       "Escolher cores e fontes para a interface antes de especificar o sistema.",
       "Instalar aplicações de usuário antes de existir um sistema operacional."
@@ -260,7 +260,7 @@
     "choices": [
       "Reconstruir interface gráfica, navegador, editor de texto e terminal como módulos do núcleo.",
       "Integrar compilador, planilha, banco de dados e navegador ao núcleo.",
-      "Restaurar gerenciamento de processos, memória, dispositivos de E/S e arquivos.",
+      "Restaurar gerenciamento de processos, memória, dispositivos de E/S e arquivos",
       "Substituir os módulos por monitor, teclado, mouse e impressora."
     ],
     "correct_choice": 2
@@ -299,7 +299,7 @@
       "Procurar os dados nos registradores do processador.",
       "Procurar na memória cache, supondo que ela preserve dados sem energia.",
       "Procurar na RAM, supondo que ela mantenha os dados após o desligamento.",
-      "Recuperar o SO e os programas no armazenamento secundário, como SSD ou HD."
+      "Recuperar o SO e os programas no armazenamento secundário, como SSD ou HD"
     ],
     "correct_choice": 3
   },
@@ -334,7 +334,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Restabelecer o armazenamento secundário para preservar os dados quando a máquina é desligada e permitir carregá-los depois.",
+      "Restabelecer o armazenamento secundário para preservar os dados quando a máquina é desligada e permitir carregá-los depois",
       "Eliminar o armazenamento secundário para que o processador não precise executar instruções.",
       "Mover os dados para registradores, que seriam mais adequados ao armazenamento permanente.",
       "Impedir que o sistema operacional utilize a memória RAM."
@@ -373,7 +373,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Delegar a inicialização a um programa de usuário carregado na RAM.",
-      "Executar o firmware BIOS/UEFI, armazenado em memória não volátil da placa-mãe.",
+      "Executar o firmware BIOS/UEFI, armazenado em memória não volátil da placa-mãe",
       "Pedir ao sistema de arquivos, nos registradores, que inicialize o hardware.",
       "Acionar o escalonador armazenado na memória cache."
     ],
@@ -412,7 +412,7 @@
     "choices": [
       "Apagar o armazenamento secundário e iniciar todos os programas de usuário.",
       "Executar cada aplicativo e escolher qual será encerrado primeiro.",
-      "Carregar o setor de inicialização do dispositivo escolhido para a memória e transferir o controle para esse código.",
+      "Carregar o setor de inicialização do dispositivo escolhido para a memória e transferir o controle para esse código",
       "Criar uma partição de RAM para cada arquivo do usuário."
     ],
     "correct_choice": 2
@@ -448,7 +448,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Restabelecer uma fila de atendimento em que alguém decide quem será atendido em seguida.",
+      "Restabelecer uma fila de atendimento em que alguém decide quem será atendido em seguida",
       "Guardar as tarefas em uma gaveta sem estabelecer uma ordem de atendimento.",
       "Acionar uma lâmpada sempre que ela receber energia.",
       "Apresentar uma folha em branco sem qualquer tarefa associada."
@@ -488,7 +488,7 @@
     "choices": [
       "Permitir que cada programa escalone o sistema operacional e controle o hardware.",
       "Desativar o escalonamento para impedir a execução dos programas.",
-      "Restaurar o escalonador do SO para decidir qual processo recebe tempo de CPU.",
+      "Restaurar o escalonador do SO para decidir qual processo recebe tempo de CPU",
       "Usar o escalonador para escolher quais arquivos devem ser apagados."
     ],
     "correct_choice": 2
@@ -525,7 +525,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Classificar a máquina como sistema de programa único, sem preempção.",
-      "Reconhecer o sistema como multiprogramado ou multitarefa.",
+      "Reconhecer o sistema como multiprogramado ou multitarefa",
       "Classificar a máquina como exclusivamente de tempo real, sem considerar a alternância observada.",
       "Desativar o gerenciamento de processos."
     ],
@@ -564,7 +564,7 @@
     "choices": [
       "Tratar a receita impressa, sem preparo em andamento, como o processo.",
       "Tratar uma caixa fechada no armário como processo em execução.",
-      "Observar o preparo da receita como uma atividade em andamento, com etapas e estado atual.",
+      "Observar o preparo da receita como uma atividade em andamento, com etapas e estado atual",
       "Tratar uma lista de compras nunca utilizada como processo."
     ],
     "correct_choice": 2
@@ -600,7 +600,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Reconhecer que um processo é uma instância de um programa em execução, gerenciada pelo sistema operacional.",
+      "Reconhecer que um processo é uma instância de um programa em execução, gerenciada pelo sistema operacional",
       "Tratar o sistema operacional como um processo criado por cada arquivo de texto.",
       "Considerar que o programa só passa a existir depois que o processo termina.",
       "Tratar processo como outro nome para o disco rígido."
@@ -639,7 +639,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Manter na RAM apenas arquivos que nunca estão sendo utilizados.",
-      "Manter na RAM partes do SO e dos programas que estão em execução.",
+      "Manter na RAM partes do SO e dos programas que estão em execução",
       "Usar a RAM como substituta permanente do armazenamento secundário.",
       "Utilizar a RAM somente antes de ligar o computador."
     ],
@@ -678,7 +678,7 @@
     "choices": [
       "Carregar os programas na RAM porque ela conserva dados sem energia por mais tempo que um SSD.",
       "Impedir que a CPU acesse instruções e dados durante a execução.",
-      "Carregar na RAM as instruções e os dados em uso para que a CPU os acesse rapidamente.",
+      "Carregar na RAM as instruções e os dados em uso para que a CPU os acesse rapidamente",
       "Transformar os programas em dispositivos de entrada."
     ],
     "correct_choice": 2
@@ -714,7 +714,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Reservar uma área para o sistema operacional e gerenciar áreas de memória para os processos de usuário.",
+      "Reservar uma área para o sistema operacional e gerenciar áreas de memória para os processos de usuário",
       "Colocar todos os dados em um único endereço compartilhado, sem proteção.",
       "Reservar toda a RAM ao SO e executar os programas diretamente pelo teclado.",
       "Criar cópias permanentes dos programas nos registradores."
@@ -755,7 +755,7 @@
       "Criar uma partição fixa igual para todos, mesmo quando não atende às necessidades ou desperdiça espaço.",
       "Permitir que todos os programas ocupem a mesma região sem controle.",
       "Impedir que os programas utilizem memória depois da inicialização.",
-      "Alocar memória dinamicamente conforme a necessidade, protegendo e liberando as áreas."
+      "Alocar memória dinamicamente conforme a necessidade, protegendo e liberando as áreas"
     ],
     "correct_choice": 3
   },
@@ -791,7 +791,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Dividir a RAM somente depois que todos os programas forem encerrados.",
-      "Na inicialização, reservar memória para o núcleo e alocar/liberar memória para processos conforme iniciam e terminam.",
+      "Na inicialização, reservar memória para o núcleo e alocar/liberar memória para processos conforme iniciam e terminam",
       "Definir uma divisão manual e imutável antes de existir o hardware.",
       "Apagar toda a memória a cada instrução para criar novas divisões."
     ],
@@ -830,7 +830,7 @@
     "choices": [
       "Tentar organizar os registradores por meio do teclado.",
       "Tratar a memória cache como uma fila de usuários.",
-      "Recuperar o armazenamento secundário, organizado pelo sistema de arquivos em arquivos e blocos.",
+      "Recuperar o armazenamento secundário, organizado pelo sistema de arquivos em arquivos e blocos",
       "Repartir a memória ROM a cada clique do mouse."
     ],
     "correct_choice": 2
@@ -866,7 +866,7 @@
     ],
     "source_correct_answer": 0,
     "choices": [
-      "Localizar o arquivo em blocos consecutivos, usando o endereço inicial para calcular os demais.",
+      "Localizar o arquivo em blocos consecutivos, usando o endereço inicial para calcular os demais",
       "Procurar cada bloco por meio de um ponteiro para o próximo.",
       "Consultar uma estrutura de índice que lista os blocos do arquivo.",
       "Aplicar um algoritmo de escalonamento para localizar os blocos."
@@ -905,7 +905,7 @@
     "source_correct_answer": 1,
     "choices": [
       "Exigir que todos os blocos do arquivo estejam em posições consecutivas.",
-      "Percorrer os blocos seguindo o ponteiro armazenado em cada bloco.",
+      "Percorrer os blocos seguindo o ponteiro armazenado em cada bloco",
       "Consultar uma tabela de índice central com os endereços de todos os blocos.",
       "Aplicar particionamento dinâmico da RAM ao arquivo."
     ],
@@ -944,7 +944,7 @@
     "choices": [
       "Procurar todos os blocos em posições necessariamente consecutivas.",
       "Percorrer os blocos por ponteiros armazenados individualmente em cada bloco.",
-      "Consultar a estrutura de índice que mantém os endereços dos blocos, possivelmente em vários níveis.",
+      "Consultar a estrutura de índice que mantém os endereços dos blocos, possivelmente em vários níveis",
       "Utilizar escalonamento por prioridade para ordenar os blocos."
     ],
     "correct_choice": 2
