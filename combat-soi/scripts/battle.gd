@@ -14,6 +14,7 @@ enum BattleState {
 
 const ENCOUNTERS_PATH := "res://data/questions.json"
 const RESULT_DISPLAY_SECONDS := 10.0
+const PLAYER_SPRITE_PATH := "res://assets/sprites/player/operator.png"
 const HUB_SCENE_PATH := "res://scenes/hub.tscn"
 const ENDING_SCENE_PATH := "res://scenes/ending.tscn"
 const BossHitAnimation = preload("res://scripts/boss_hit_animation.gd")
@@ -295,7 +296,7 @@ func _build_interface() -> void:
 	var player_content := HBoxContainer.new()
 	player_content.add_theme_constant_override("separation", 10)
 	player_panel.add_child(player_content)
-	player_content.add_child(_make_icon_badge("OP", Color("#83B692"), 56))
+	player_content.add_child(_make_player_portrait(56))
 	var player_details := VBoxContainer.new()
 	player_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	player_details.add_theme_constant_override("separation", 5)
@@ -1225,6 +1226,30 @@ func _make_section_heading(icon: String, text: String, tint: Color) -> HBoxConta
 	title.add_theme_color_override("font_color", tint)
 	heading.add_child(title)
 	return heading
+
+
+func _make_player_portrait(size: int) -> PanelContainer:
+	if not ResourceLoader.exists(PLAYER_SPRITE_PATH):
+		return _make_icon_badge("OP", Color("#83B692"), size)
+	var texture := load(PLAYER_SPRITE_PATH) as Texture2D
+	if texture == null:
+		return _make_icon_badge("OP", Color("#83B692"), size)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(size, size)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := _make_panel_style(Color("#101820"))
+	style.border_color = Color("#83B692")
+	style.set_border_width_all(2)
+	style.set_content_margin_all(3)
+	badge.add_theme_stylebox_override("panel", style)
+	var portrait := TextureRect.new()
+	portrait.texture = texture
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(portrait)
+	return badge
 
 
 func _make_icon_badge(icon: String, tint: Color, size: int) -> PanelContainer:
