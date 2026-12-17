@@ -2,7 +2,13 @@ extends RefCounted
 
 
 static func spawn(parent: Control, target: Control, amount: int, tint: Color, prefix := "") -> void:
-	if amount <= 0 or not is_instance_valid(parent) or not is_instance_valid(target):
+	if (
+		amount <= 0
+		or not is_instance_valid(parent)
+		or not is_instance_valid(target)
+		or not parent.is_inside_tree()
+		or not target.is_inside_tree()
+	):
 		return
 	var label := Label.new()
 	label.text = "%s%d" % [prefix, amount]

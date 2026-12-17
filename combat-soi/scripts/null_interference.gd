@@ -4,6 +4,8 @@ var dismiss_tween: Tween
 
 
 func display_message(message: String) -> void:
+	if not is_inside_tree():
+		return
 	if dismiss_tween != null and dismiss_tween.is_running():
 		dismiss_tween.kill()
 	text = "NULL // " + message

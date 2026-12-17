@@ -35,7 +35,8 @@ func _ready() -> void:
 	proximity.shape = proximity_shape
 	add_child(proximity)
 
-	boss_texture = load(str(boss_info["sprite"])) as Texture2D
+	var sprite_path := str(boss_info.get("sprite", ""))
+	boss_texture = load(sprite_path) as Texture2D if not sprite_path.is_empty() else null
 	if boss_texture == null:
 		push_error("Falha ao carregar o sprite do totem %s." % boss_id)
 	else:
@@ -53,7 +54,7 @@ func _ready() -> void:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(name_label)
 
-	subsystem_label = _make_label(str(boss_info["subsystem"]), 9, Color("#A7B6B8"))
+	subsystem_label = _make_label(str(boss_info.get("subsystem", "")), 9, Color("#A7B6B8"))
 	subsystem_label.position = Vector2(-94, 41)
 	subsystem_label.size = Vector2(188, 18)
 	subsystem_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

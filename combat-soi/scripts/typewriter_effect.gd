@@ -26,7 +26,10 @@ func reveal_current() -> bool:
 
 
 func _process(delta: float) -> void:
-	if not is_typing or not is_instance_valid(active_label):
+	if not is_typing:
+		return
+	if not is_instance_valid(active_label):
+		is_typing = false
 		return
 	elapsed_characters += delta * characters_per_second
 	var total_characters := active_label.get_total_character_count()

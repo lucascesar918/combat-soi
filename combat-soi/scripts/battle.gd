@@ -168,23 +168,29 @@ func _ready() -> void:
 	var question_reveal := create_tween()
 	question_reveal.tween_property(situation_text, "modulate:a", 1.0, 0.24)
 	await question_reveal.finished
+	if not is_inside_tree():
+		return
 	_set_battle_state(BattleState.WAITING_FOR_INTERVENTION)
 	status_text.text = "Selecione uma intervenção."
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if not is_inside_tree() or not event is InputEventKey or not event.pressed or event.echo:
 		return
 
+	var viewport := get_viewport()
 	for answer_index in range(4):
 		if event.is_action_pressed("battle_answer_%d" % (answer_index + 1)):
 			if battle_state == BattleState.WAITING_FOR_INTERVENTION:
 				_select_intervention(answer_index)
-			get_viewport().set_input_as_handled()
+			if viewport != null:
+				viewport.set_input_as_handled()
 			return
 
 	if not event.is_action_pressed("battle_confirm"):
 		return
+	if viewport != null:
+		viewport.set_input_as_handled()
 	match battle_state:
 		BattleState.SHOWING_BOSS_INTRODUCTION:
 			_advance_boss_introduction()
@@ -194,8 +200,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		BattleState.SHOWING_FEEDBACK:
 			_skip_feedback()
 		BattleState.BATTLE_WON, BattleState.BATTLE_LOST:
-			_return_to_hub()
-	get_viewport().set_input_as_handled()
+			if (
+				is_instance_valid(post_battle_report)
+				and is_instance_valid(post_battle_report.retry_button)
+				and post_battle_report.retry_button.visible
+				and post_battle_report.retry_button.has_focus()
+			):
+				_retry_battle()
+			else:
+				_return_to_hub()
 
 
 func _build_interface() -> void:
@@ -451,6 +464,7 @@ func _build_interface() -> void:
 	skip_feedback_button.text = "..."
 	skip_feedback_button.tooltip_text = "Pressione Enter ou clique para continuar"
 	skip_feedback_button.custom_minimum_size = Vector2(116, 56)
+	skip_feedback_button.focus_mode = Control.FOCUS_NONE
 	skip_feedback_button.add_theme_font_size_override("font_size", 20)
 	skip_feedback_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
 	skip_feedback_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
@@ -465,6 +479,7 @@ func _build_interface() -> void:
 	return_button.text = "Voltar ao Hub"
 	return_button.custom_minimum_size = Vector2(138, 56)
 	return_button.visible = false
+	return_button.focus_mode = Control.FOCUS_NONE
 	return_button.add_theme_font_size_override("font_size", 13)
 	return_button.add_theme_stylebox_override("normal", _make_button_style(Color("#344B59")))
 	return_button.add_theme_stylebox_override("hover", _make_button_style(Color("#496273")))
@@ -501,6 +516,7 @@ func _build_interface() -> void:
 	achievement_notification.offset_top = 18
 	achievement_notification.offset_bottom = 116
 	achievement_notification.visible = false
+	achievement_notification.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var achievement_style := _make_panel_style(Color("#302B1B"))
 	achievement_style.border_color = Color("#D7A84B")
 	achievement_style.set_border_width_all(3)
@@ -523,6 +539,8 @@ func _build_interface() -> void:
 
 
 func _update_intervention_columns() -> void:
+	if not is_inside_tree():
+		return
 	if is_instance_valid(interventions_grid):
 		interventions_grid.columns = 1 if get_viewport_rect().size.x < 760 else 2
 
@@ -720,6 +738,8 @@ func _play_boss_entrance() -> void:
 	entrance_tween.tween_property(enemy_name_text, "modulate:a", 1.0, 0.35)
 	entrance_tween.tween_property(encounter_title_text, "modulate:a", 1.0, 0.42)
 	await entrance_tween.finished
+	if not is_inside_tree():
+		return
 	boss_entrance_complete = true
 
 
@@ -783,6 +803,8 @@ func _on_intervention_selected(intervention_index: int) -> void:
 	)
 
 	await _wait_for_feedback()
+	if not is_inside_tree():
+		return
 
 	if not correct:
 		_set_battle_state(BattleState.ENEMY_TURN)
@@ -792,6 +814,8 @@ func _on_intervention_selected(intervention_index: int) -> void:
 		feedback_mark.text = "!!"
 		feedback_mark.add_theme_color_override("font_color", Color("#D65B45"))
 		await get_tree().create_timer(0.45).timeout
+		if not is_inside_tree():
+			return
 		var player_hp_before_hit := player_hp
 		player_hp = clampi(player_hp - enemy_attack_damage, 0, player_max_hp)
 		var actual_damage_received := player_hp_before_hit - player_hp
@@ -891,8 +915,8 @@ func _run_final_dice_roll() -> void:
 		var spin := create_tween()
 		spin.tween_property(dice_face_text, "rotation", dice_face_text.rotation + PI * 0.5, 0.07)
 		await spin.finished
-	if not is_inside_tree():
-		return
+		if not is_inside_tree():
+			return
 	dice_face_text.rotation = 0.0
 	dice_face_text.text = "◇ %02d ◇" % dice_result
 	var succeeded := dice_result >= required_roll
@@ -946,7 +970,8 @@ func _finish_battle(victory: bool, dice_result := 0, required_roll := 0) -> void
 		feedback_mark.add_theme_color_override("font_color", Color("#D65B45"))
 
 	concept_text.text = ""
-	boss_second_phase_effect.stop()
+	if boss_second_phase_effect != null:
+		boss_second_phase_effect.stop()
 	skip_feedback_button.disabled = true
 	return_button.visible = false
 	var accuracy := 100.0 * correct_answers / questions_answered if questions_answered > 0 else 0.0
@@ -976,6 +1001,8 @@ func _finish_battle(victory: bool, dice_result := 0, required_roll := 0) -> void
 
 
 func _show_achievement_notification() -> void:
+	if not is_inside_tree():
+		return
 	achievement_notification.visible = true
 	achievement_notification.z_index = 30
 	achievement_notification.modulate.a = 0.0
@@ -1011,6 +1038,8 @@ func _wait_for_feedback() -> void:
 			return
 
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 
 	var timer := Timer.new()
 	timer.one_shot = true
@@ -1019,6 +1048,10 @@ func _wait_for_feedback() -> void:
 	timer.start()
 	while timer.time_left > 0.0 and not feedback_skip_requested:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			if is_instance_valid(timer):
+				timer.queue_free()
+			return
 	timer.queue_free()
 	skip_feedback_button.disabled = true
 	skip_feedback_button.text = "..."
@@ -1107,7 +1140,7 @@ func _add_key_action(action_name: String, key_codes: Array[int]) -> void:
 
 
 func _return_to_hub() -> void:
-	if return_started:
+	if return_started or not is_inside_tree():
 		return
 	if not _is_battle_over():
 		return
@@ -1122,26 +1155,28 @@ func _return_to_hub() -> void:
 	if not ResourceLoader.exists(destination):
 		push_error("A cena de destino não existe: %s." % destination)
 		return
+	return_started = true
 	var error := get_tree().change_scene_to_file(destination)
 	if error != OK:
+		return_started = false
 		push_error("Falha ao carregar %s (código %d)." % [destination, error])
 		return
-	return_started = true
 
 
 func _retry_battle() -> void:
-	if return_started or battle_state != BattleState.BATTLE_LOST:
+	if return_started or not is_inside_tree() or battle_state != BattleState.BATTLE_LOST:
 		return
 	var progression := get_node("/root/GameProgress")
 	if not progression.call("start_boss", enemy_name):
 		push_error("Não foi possível iniciar outra tentativa contra %s." % enemy_name)
 		return
+	return_started = true
 	var error := get_tree().change_scene_to_file("res://scenes/battle.tscn")
 	if error != OK:
+		return_started = false
 		progression.call("clear_active_boss")
 		push_error("Falha ao reiniciar o combate (código %d)." % error)
 		return
-	return_started = true
 
 
 func _set_battle_state(next_state: BattleState) -> void:

@@ -1,8 +1,9 @@
 extends Node
 
 const SAVE_PATH := "user://progress.json"
-const BOSS_ORDER := ["IRONCLAD", "OVERSEER", "THE FRAGMENTER", "ARCHIVIST"]
-const REQUIRED_BOSSES := ["IRONCLAD", "OVERSEER", "THE FRAGMENTER", "ARCHIVIST", "NULL"]
+const BOSS_ORDER := ["ARCHIVIST", "OVERSEER", "THE FRAGMENTER", "IRONCLAD"]
+# Inclui os chefes jogáveis atuais; adicione "NULL" aqui e em BOSS_ORDER quando seu encontro for implementado.
+const REQUIRED_BOSSES := ["ARCHIVIST", "OVERSEER", "THE FRAGMENTER", "IRONCLAD"]
 const DICE_SIDES := 20
 const DICE_MINIMUM_ACCURACY := 0.60
 const DICE_BASE_REQUIRED_ROLL := 4
@@ -139,6 +140,8 @@ func get_ending_statistics() -> Dictionary:
 			else 0.0
 		),
 		"perfect_victories": perfect_victories,
+		"achievements_unlocked": unlocked_achievements.size(),
+		"achievements_total": REQUIRED_BOSSES.size(),
 		"all_perfect_achievements": all_required_perfect_achievements_unlocked()
 	}
 
@@ -246,6 +249,17 @@ func _complete_active_boss(perfect: bool) -> bool:
 
 func clear_active_boss() -> void:
 	active_boss = ""
+
+
+func reset_progress() -> void:
+	active_boss = ""
+	completed_bosses.clear()
+	unlocked_achievements.clear()
+	total_questions_answered = 0
+	total_correct_answers = 0
+	perfect_victories = 0
+	save_data_writable = true
+	_save_progress()
 
 
 func _load_progress() -> void:

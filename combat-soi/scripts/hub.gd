@@ -3,12 +3,18 @@ extends Node2D
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const TOTEM_SCRIPT := preload("res://scripts/boss_totem.gd")
 const ROOM_SIZE := Vector2(1280, 720)
+const ENDING_SCENE_PATH := "res://scenes/ending.tscn"
+const CONSOLE_POSITION := Vector2(640, 535)
 
 var player: CharacterBody2D
 var nearest_totem: Area2D
+var ending_console_area: Area2D
+var near_ending_console := false
+var ending_available := false
 var totems: Dictionary = {}
 var interaction_label: Label
 var progress_label: Label
+var transition_started := false
 
 
 func _ready() -> void:
@@ -16,15 +22,20 @@ func _ready() -> void:
 	_build_room_geometry()
 	_build_hud()
 	_spawn_totems()
+	_spawn_ending_console()
 	_spawn_player()
 	_refresh_totem_states()
 
 
 func _process(_delta: float) -> void:
-	if nearest_totem == null:
+	if transition_started or not is_inside_tree():
 		return
-	if Input.is_action_just_pressed("interact"):
-		_activate_nearest_totem()
+	if is_instance_valid(nearest_totem):
+		if Input.is_action_just_pressed("interact"):
+			_activate_nearest_totem()
+	elif near_ending_console and ending_available:
+		if Input.is_action_just_pressed("interact"):
+			_open_ending_screen()
 
 
 func _draw() -> void:
@@ -80,8 +91,15 @@ func _draw_wall_rack(center: Vector2, light_color: Color) -> void:
 
 func _draw_console(center: Vector2) -> void:
 	var bounds := Rect2(center - Vector2(123, 43), Vector2(246, 86))
+	var border_color := (
+		Color("#D7A84B")
+		if ending_available and near_ending_console
+		else Color("#83B692")
+		if ending_available
+		else Color("#496273")
+	)
 	draw_rect(bounds, Color("#182630"), true)
-	draw_rect(bounds, Color("#496273"), false, 3.0)
+	draw_rect(bounds, border_color, false, 3.0)
 	draw_rect(Rect2(center.x - 101, center.y - 31, 91, 48), Color("#101820"), true)
 	draw_rect(Rect2(center.x - 101, center.y - 31, 91, 48), Color("#83B692"), false, 2.0)
 	for row in range(3):
@@ -187,6 +205,22 @@ func _spawn_totems() -> void:
 		_add_solid(positions[index], Vector2(92, 70))
 
 
+func _spawn_ending_console() -> void:
+	ending_console_area = Area2D.new()
+	ending_console_area.position = CONSOLE_POSITION
+	ending_console_area.collision_layer = 0
+	ending_console_area.collision_mask = 1
+	ending_console_area.monitoring = true
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(300, 145)
+	shape.shape = rect
+	ending_console_area.add_child(shape)
+	ending_console_area.body_entered.connect(_on_console_body_entered)
+	ending_console_area.body_exited.connect(_on_console_body_exited)
+	add_child(ending_console_area)
+
+
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new() as CharacterBody2D
 	player.position = Vector2(640, 626)
@@ -210,16 +244,21 @@ func _spawn_player() -> void:
 
 
 func _refresh_totem_states() -> void:
+	if not is_inside_tree():
+		return
 	var progression := get_node("/root/GameProgress")
 	var completed: Array = progression.get("completed_bosses")
 	var completed_count := completed.size()
 	var unlocked_achievements: Array = progression.get("unlocked_achievements")
 	var perfect_count: int = unlocked_achievements.size()
+	ending_available = bool(progression.call("can_trigger_ending"))
 	progress_label.text = "SUBSISTEMAS RECUPERADOS  %d / %d   |   VITÓRIAS PERFEITAS  %d" % [
 		completed_count,
 		totems.size(),
 		perfect_count
 	]
+	if ending_available:
+		progress_label.text += "   |   TERMINAL CENTRAL LIBERADO"
 	for boss_id in totems:
 		var state := str(progression.call("get_boss_state", str(boss_id)))
 		totems[boss_id].call("set_state", state)
@@ -236,37 +275,74 @@ func _refresh_totem_states() -> void:
 			if current_state == "DISPONIVEL"
 			else current_state
 		)
+	elif near_ending_console and ending_available:
+		interaction_label.text = "E / ENTER  -  ACESSAR RELATÓRIO FINAL"
 	else:
 		interaction_label.text = ""
+	queue_redraw()
 
 
 func _activate_nearest_totem() -> void:
-	if not is_instance_valid(nearest_totem):
+	if transition_started or not is_inside_tree() or not is_instance_valid(nearest_totem):
 		return
 	var boss_id := str(nearest_totem.get("boss_id"))
 	var progression := get_node("/root/GameProgress")
 	if not progression.call("start_boss", boss_id):
-		interaction_label.text = "TOTEM BLOQUEADO — RECUPERE O SUBSISTEMA ANTERIOR"
+		var state := str(progression.call("get_boss_state", boss_id))
+		interaction_label.text = (
+			"SUBSISTEMA JÁ RECUPERADO"
+			if state == "CONCLUIDO"
+			else "TOTEM BLOQUEADO — RECUPERE O SUBSISTEMA ANTERIOR"
+		)
 		return
+	transition_started = true
 	var error := get_tree().change_scene_to_file("res://scenes/battle.tscn")
 	if error != OK:
+		transition_started = false
 		progression.call("clear_active_boss")
 		push_error("Falha ao iniciar o combate de %s (codigo %d)." % [boss_id, error])
 
 
 func _on_totem_body_entered(totem: Area2D, body: Node2D) -> void:
-	if body != player:
+	if not is_inside_tree() or body != player:
 		return
 	nearest_totem = totem
 	_refresh_totem_states()
 
 
 func _on_totem_body_exited(totem: Area2D, body: Node2D) -> void:
-	if body != player or nearest_totem != totem:
+	if not is_inside_tree() or body != player or nearest_totem != totem:
 		return
 	nearest_totem = null
 	totem.call("set_nearby", false)
 	_refresh_totem_states()
+
+
+func _on_console_body_entered(body: Node2D) -> void:
+	if not is_inside_tree() or body != player:
+		return
+	near_ending_console = true
+	_refresh_totem_states()
+
+
+func _on_console_body_exited(body: Node2D) -> void:
+	if not is_inside_tree() or body != player:
+		return
+	near_ending_console = false
+	_refresh_totem_states()
+
+
+func _open_ending_screen() -> void:
+	if transition_started or not is_inside_tree() or not ending_available:
+		return
+	if not ResourceLoader.exists(ENDING_SCENE_PATH):
+		push_error("A cena final não existe: %s." % ENDING_SCENE_PATH)
+		return
+	transition_started = true
+	var error := get_tree().change_scene_to_file(ENDING_SCENE_PATH)
+	if error != OK:
+		transition_started = false
+		push_error("Falha ao abrir a tela final (código %d)." % error)
 
 
 func _configure_input_actions() -> void:

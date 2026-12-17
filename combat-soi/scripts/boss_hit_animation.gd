@@ -28,6 +28,8 @@ void fragment() {
 
 
 func play() -> void:
+	if not is_instance_valid(sprite) or not sprite.is_inside_tree():
+		return
 	if hit_tween != null and hit_tween.is_running():
 		hit_tween.kill()
 		sprite.position = base_position

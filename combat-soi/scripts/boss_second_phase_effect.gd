@@ -64,7 +64,7 @@ void fragment() {
 
 
 func activate() -> void:
-	if phase_active:
+	if phase_active or not is_instance_valid(boss_sprite) or not boss_sprite.is_inside_tree():
 		return
 	phase_active = true
 	boss_sprite.material = phase_material
@@ -93,7 +93,7 @@ func activate() -> void:
 			battle_content, "position", original_content_position + offset, 0.055
 		)
 	await boss_sprite.get_tree().create_timer(1.65).timeout
-	if is_instance_valid(boss_sprite):
+	if is_instance_valid(boss_sprite) and boss_sprite.is_inside_tree() and is_instance_valid(battle_content):
 		battle_content.position = original_content_position
 
 

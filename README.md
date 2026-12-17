@@ -21,7 +21,6 @@ O progresso, as respostas acumuladas e as conquistas são salvos em
 `user://progress.json`.
 
 A lista `REQUIRED_BOSSES` em `combat-soi/scripts/game_progress.gd` centraliza os
-chefes necessários para o encerramento. NULL consta nessa lista e ainda não está
-implementado como encontro; por isso, derrotar apenas os quatro chefes atuais não
-aciona uma vitória final fictícia. Quando NULL for implementado, sua conclusão
-habilitará a sequência de recuperação e a tela final.
+chefes necessários para o encerramento (`ARCHIVIST`, `OVERSEER`, `THE FRAGMENTER` e
+`IRONCLAD`). Ao derrotar todos eles, a sequência de recuperação e a tela final são
+habilitadas no relatório pós-combate e também pelo terminal central do Hub.
